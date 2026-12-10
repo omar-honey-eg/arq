@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796881390";
+var __BUILD__="b1796881663";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -9823,6 +9823,105 @@ movesSheet=function(id){
     '.cl60-disc{margin-top:8px}';
   document.head.appendChild(st);
 })();
+
+/* ==== _app62.js ==== */
+/* ============ build 62: سطر واحد مفتوح بس، والباقي مضغوط ============ */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=
+    '.cl60-ctl,.cl60-disc{max-height:240px;opacity:1;overflow:hidden;transition:max-height .24s ease,opacity .16s ease,margin-top .24s ease}'+
+    '.cl60[data-open="0"] .cl60-ctl,.cl60[data-open="0"] .cl60-disc{max-height:0;opacity:0;margin-top:0;pointer-events:none}'+
+    '.cl60-sum{display:none;margin-top:5px;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#64748b}'+
+    '.cl60[data-open="0"] .cl60-sum{display:flex}'+
+    '.cl60[data-open="1"] .cl60-sum{display:none}'+
+    '.cl60-hint{margin-inline-start:auto;font-size:11.5px;font-weight:800;color:#94a3b8}'+
+    '.cl60[data-open="0"]{cursor:pointer}';
+  document.head.appendChild(st);
+})();
+ui.act60=ui.act60||null;
+function activeKey62(){
+  var has=false;
+  ui.cart.forEach(function(l){if(cartKey(l)===ui.act60)has=true;});
+  if(!has){
+    var last=ui.cart[ui.cart.length-1];
+    ui.act60=last?cartKey(last):null;
+  }
+  return ui.act60;
+}
+cartLinesHtml=function(){
+  var act=activeKey62(),h='';
+  ui.cart.forEach(function(l){
+    var it=itemById(l.itemId);if(!it)return;
+    var key=cartKey(l),u=l.unit||'box',price=priceFor(it,u);
+    var gross=round2(price*l.qty),ld=Math.min(lineDiscOf(key),gross),net=round2(gross-ld);
+    var asking=ui.delAsk===key;
+    var b=l.batchId?batchById51(l.batchId):null;
+    var open=key===act;
+    h+='<div class="cartline cl60" data-key="'+esc(key)+'" data-open="'+(open?'1':'0')+'"><div class="cl60-top">'+
+      '<div class="nm"><b>'+esc(dispNm(it))+'</b>'+
+      '<span class="small muted">'+money(price)+' ج.م × '+qtyLabel(it,u,l.qty)+' · '+packTxt51(it)+
+      (b?' · <span style="color:#1e40af;font-weight:800">صلاحية '+esc(fmtMonth(b.exp))+'</span>':'')+'</span></div>'+
+      '<span class="tot">'+money(net)+'</span>'+
+      '<button class="cl60-del" data-act="cart-del" data-id="'+it.id+'" data-key="'+esc(key)+'">'+(asking?'✓':'×')+'</button></div>'+
+      '<div class="cl60-sum">'+qtyLabel(it,u,l.qty)+(ld>0?' · خصم −'+money(ld)+' ج.م':'')+
+        '<span class="cl60-hint">اضغط للتعديل</span></div>'+
+      '<div class="cl60-ctl">'+
+        '<div class="cl60-units">'+unitBtn60(it,u,'box','علبة')+unitBtn60(it,u,'strip','شريط')+unitBtn60(it,u,'unit','قرص')+'</div>'+
+        '<div class="cl60-qty">'+
+          '<button data-act="cart-dec" data-id="'+esc(key)+'" data-key="'+esc(key)+'">−</button>'+
+          '<input class="cl60-in" type="number" inputmode="numeric" min="1" step="1" value="'+l.qty+'" data-key="'+esc(key)+'" aria-label="الكمية">'+
+          '<button data-act="cart-inc" data-id="'+esc(key)+'" data-key="'+esc(key)+'">+</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="cl60-disc">'+
+        (ld>0?'<span class="small" style="color:#b91c1c;font-weight:800">خصم السطر: −'+money(ld)+' ج.م</span>':'<span class="small muted">مفيش خصم على السطر</span>')+
+        '<button class="cl60-dbtn" data-act="line-disc" data-id="'+esc(key)+'">'+(ld>0?'عدّل الخصم':'حدد خصم')+'</button>'+
+      '</div>'+
+      (asking?'<div class="small" style="color:#b91c1c;margin-top:5px">هتحذف السطر ده ('+l.qty+' قطعة) — دوس ✓ تاني للتأكيد.</div>':'')+
+    '</div>';
+  });
+  h+='<button class="btn ghost wide" data-act="cart-add-line" style="margin-top:8px">+ إضافة سطر</button>';
+  return h;
+};
+/* الضغط على سطر مضغوط يفتحه ويقفل اللي قبله */
+document.addEventListener('click',function(e){
+  var line=e.target.closest('.cartline.cl60');
+  if(!line)return;
+  if(e.target.closest('button,input'))return;
+  var key=line.getAttribute('data-key');
+  if(!key||line.getAttribute('data-open')==='1')return;
+  ui.act60=key;
+  var all=document.querySelectorAll('.cartline.cl60');
+  for(var i=0;i<all.length;i++)all[i].setAttribute('data-open',all[i].getAttribute('data-key')===key?'1':'0');
+},true);
+/* أي إضافة بتخلي السطر الجديد هو المفتوح */
+function openLast62(){
+  var last=ui.cart[ui.cart.length-1];
+  if(!last)return;
+  ui.act60=cartKey(last);
+}
+var _add60=posAddLine51;
+posAddLine51=function(id,batchId){
+  _add60.apply(null,arguments);
+  openLast62();render();
+};
+var _addUnit58=addUnitLine58;
+addUnitLine58=function(it,u){
+  _addUnit58.apply(null,arguments);
+  openLast62();render();
+};
+var _line2_59=addSecondLine59;
+addSecondLine59=function(key,u){
+  _line2_59.apply(null,arguments);
+  openLast62();render();
+};
+var _setUnit60=setCartUnit;
+setCartUnit=function(key,u){
+  var line=null;
+  ui.cart.forEach(function(x){if(cartKey(x)===key)line=x;});
+  _setUnit60.apply(null,arguments);
+  if(line&&ui.cart.indexOf(line)>-1){ui.act60=cartKey(line);render();}
+};
 
 /* ==== _app3.js ==== */
 
