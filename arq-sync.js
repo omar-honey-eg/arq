@@ -138,24 +138,106 @@
     location.href = u;
   }
 
-  function takeHashSession() {
-    var h = location.hash || '';
-    if (h.indexOf('access_token=') < 0) { return false; }
-    var p = {};
-    h.replace(/^#/, '').split('&').forEach(function (kv) {
-      var i = kv.indexOf('=');
-      if (i > 0) { p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); }
-    });
-    if (!p.access_token) { return false; }
+  function jwtEmail(tk) {
+    try {
+      var p = String(tk || '').split('.')[1] || '';
+      p = p.replace(/-/g, '+').replace(/_/g, '/');
+      while (p.length % 4) { p += '='; }
+      var j = JSON.parse(atob(p));
+      return (j && j.email) ? String(j.email) : '';
+    } catch (e) { return ''; }
+  }
+
+  function setSession(p) {
+    if (!p || !p.access_token) { return false; }
     auth = {
       access_token: p.access_token,
       refresh_token: p.refresh_token || '',
       expires_at: Date.now() + (Number(p.expires_in || 3600) * 1000),
-      email: (state.email || '')
+      email: p.email || jwtEmail(p.access_token) || (auth && auth.email) || ''
     };
     saveAuth();
+    return true;
+  }
+
+  // ماجيك لينك: بنبعت كود/لينك على الإيميل، والدخول بيتم على نفس المتصفح
+  function magicSend(email) {
+    email = String(email || '').trim();
+    if (!email || email.indexOf('@') < 1) { return Promise.reject(new Error('اكتب إيميل صحيح')); }
+    return fetch(base() + '/auth/v1/otp', {
+      method: 'POST',
+      headers: { 'apikey': CFG.anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, create_user: true, gotrue_meta_security: {} })
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          throw new Error((j && (j.msg || j.message || j.error_description || j.error)) || txt || ('HTTP ' + r.status));
+        }
+        state.magic = { email: email, at: new Date().toISOString() };
+        saveState();
+        note('auth', 'اتبعت ماجيك لينك على ' + email);
+        return true;
+      });
+    });
+  }
+
+  function hashParams(h) {
+    var p = {};
+    String(h || '').replace(/^#/, '').split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i > 0) { p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); }
+    });
+    return p;
+  }
+
+  function takeHashSession() {
+    var h = location.hash || '';
+    if (h.indexOf('access_token=') < 0) { return false; }
+    var p = hashParams(h);
+    if (!setSession(p)) { return false; }
+    note('auth', 'دخل بجلسة من اللينك');
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     return true;
+  }
+
+  // بيرجّع Promise<boolean>: هل دخلنا بجلسة جاية من اللينك؟
+  function handleAuthRedirect() {
+    var h = location.hash || '';
+    var q = location.search || '';
+    if (h.indexOf('error=') >= 0) {
+      var e = hashParams(h);
+      note('auth', 'فشل الدخول: ' + (e.error_description || e.error || ''));
+      try { history.replaceState(null, '', location.pathname); } catch (x) {}
+      return Promise.resolve(false);
+    }
+    if (takeHashSession()) { return Promise.resolve(true); }
+    var th = /(?:^|[?&])token_hash=([^&]+)/.exec(q);
+    var ty = /(?:^|[?&])type=([^&]+)/.exec(q);
+    if (th) {
+      return fetch(base() + '/auth/v1/verify', {
+        method: 'POST',
+        headers: { 'apikey': CFG.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: ty ? decodeURIComponent(ty[1]) : 'magiclink', token_hash: decodeURIComponent(th[1]) })
+      }).then(function (r) {
+        return r.text().then(function (txt) {
+          var j = null;
+          try { j = txt ? JSON.parse(txt) : null; } catch (x) {}
+          if (!r.ok) { throw new Error((j && (j.msg || j.message || j.error_description || j.error)) || txt || ('HTTP ' + r.status)); }
+          return j;
+        });
+      }).then(function (j) {
+        var ok = setSession(j);
+        if (ok) { note('auth', 'دخل بالماجيك لينك'); }
+        try { history.replaceState(null, '', location.pathname); } catch (x) {}
+        return ok;
+      }).catch(function (err) {
+        note('auth', 'فشل تأكيد اللينك: ' + ((err && err.message) || err));
+        return false;
+      });
+    }
+    return Promise.resolve(false);
   }
 
   function token() {
@@ -480,8 +562,11 @@
     var rows = [];
     rows.push('<div class="arqsync-card">');
     if (!auth) {
-      rows.push('<p class="small muted">المزامنة محتاجة تسجيل دخول بحساب جوجل بتاع الصيدلية. البيانات بتتخزن في مشروع Supabase بتاعك لوحده.</p>');
+      rows.push('<p class="small muted">المزامنة محتاجة تسجيل دخول بحساب الصيدلية (جوجل أو ماجيك لينك). البيانات بتتخزن في مشروع Supabase بتاعك لوحده.</p>');
       rows.push('<button class="btn primary wide" id="arqSyncLogin">تسجيل الدخول بجوجل</button>');
+      rows.push('<div class="row" style="gap:8px;margin-top:10px"><input class="inp" id="arqSyncEmail" type="email" inputmode="email" autocomplete="email" placeholder="الإيميل بتاعك" style="flex:1"></div>');
+      rows.push('<button class="btn wide" id="arqSyncMagic" style="margin-top:8px">ابعتلي ماجيك لينك على الإيميل</button>');
+      rows.push('<p class="small muted" id="arqSyncMsg" style="margin-top:8px">' + (state.magic ? 'اتبعت لينك على ' + state.magic.email + ' — افتحه من نفس المتصفح وهتدخل لوحدك.' : 'الماجيك لينك بيفتح من المتصفح اللي طلبه.') + '</p>');
     } else if (!state.pharmacy) {
       rows.push('<p class="small muted">مسجل دخول: ' + (auth.email || '—') + '</p>');
       rows.push('<button class="btn primary wide" id="arqSyncCreate">إنشاء صيدلية على السحابة</button>');
@@ -528,6 +613,21 @@
   function bindPanel() {
     var el = function (id) { return document.getElementById(id); };
     if (el('arqSyncLogin')) { el('arqSyncLogin').onclick = signIn; }
+    if (el('arqSyncMagic')) {
+      el('arqSyncMagic').onclick = function () {
+        var inp = el('arqSyncEmail');
+        var em = (inp && inp.value) || (state.magic && state.magic.email) || '';
+        var btn = el('arqSyncMagic'), msg = el('arqSyncMsg');
+        if (btn) { btn.disabled = true; btn.textContent = 'بيبعت…'; }
+        magicSend(em).then(function () {
+          if (msg) { msg.textContent = 'اتبعت اللينك على ' + em + ' — افتحه من نفس المتصفح وهتدخل لوحدك.'; }
+          if (btn) { btn.textContent = 'اتبعت ✓'; }
+        }).catch(function (e) {
+          if (msg) { msg.textContent = 'مش عارف أبعت: ' + ((e && e.message) || e); }
+          if (btn) { btn.disabled = false; btn.textContent = 'ابعتلي ماجيك لينك على الإيميل'; }
+        });
+      };
+    }
     if (el('arqSyncCreate')) {
       el('arqSyncCreate').onclick = function () {
         var nm = (D.settings && D.settings.pharmacy) || '';
@@ -657,6 +757,8 @@
   // واجهة للاختبار والاستخدام اليدوي
   window.ARQSYNC = {
     signIn: signIn,
+    magicLink: magicSend,
+    authRedirect: handleAuthRedirect,
     status: function () {
       return {
         signedIn: !!auth, email: auth ? auth.email : null, pharmacy: state.pharmacy || null,
@@ -673,10 +775,13 @@
     _outbox: function () { return outbox; }
   };
 
-  takeHashSession();
+  var __authGot = handleAuthRedirect();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 600); });
   } else {
     setTimeout(boot, 600);
   }
+  __authGot.then(function (got) {
+    if (got) { try { paint(); if (auth && state.pharmacy) { syncAll(); } } catch (e) {} }
+  });
 })();
