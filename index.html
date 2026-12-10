@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796878023";
+var __BUILD__="b1796878127";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -8073,8 +8073,8 @@ posBodyHtml=function(){
           '<div class="nm"><b>'+esc(dispNm(it))+'</b>'+
             '<span class="sub"><span class="bal">'+(has?('الرصيد '+unitsText(s.qty,it)):'الرصيد 0')+'</span></span>'+
             '<span class="sub">'+packTxt51(it)+'</span>'+
-            '<span class="sub">'+priceTxt51(it)+
-              (codeOf(it)?'<span style="white-space:nowrap"> · <span style="direction:ltr;font-size:10.5px">'+esc(codeOf(it))+'</span></span>':'')+'</span>'+
+            '<span class="sub">'+priceTxt51(it)+'</span>'+
+            (codeOf(it)?'<span class="sub" style="direction:ltr;font-size:10.5px;text-align:start">'+esc(codeOf(it))+'</span>':'')+
             '</div>'+
           '<span class="plus">+</span></button>';
         if(ui.posBatchPick===it.id)h+=batchPickHtml51(it);
