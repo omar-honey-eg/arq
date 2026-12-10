@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796912591";
+var __BUILD__="b1796913235";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -12473,6 +12473,152 @@ function fitChip81(){
 window.addEventListener('resize',fitChip81);
 setInterval(fitChip81,2500);
 window.__fit81=fitChip81;
+
+/* ==== _app82.js ==== */
+/* ================= build 82: زر الرجوع + زر بحث في خانة البحث ================= */
+var CSS82=document.createElement('style');
+CSS82.textContent=
+'header .wrap{display:flex;align-items:center;gap:8px}'+
+'header .wrap .brand{flex:1 1 auto;min-width:0}'+
+'.hbtn-back82{width:32px;height:32px;padding:0;justify-content:center;flex:0 0 auto}'+
+'.hbtn-back82 svg{width:17px;height:17px}'+
+'body.noback82 .hbtn-back82{display:none!important}'+
+'.sok82{flex:0 0 auto;height:44px;padding:0 14px;border-radius:14px;border:0;background:var(--g);color:#fff;font-family:inherit;font-size:13.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(30,64,175,.18)}'+
+'.sok82 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'+
+'.sok82:active{transform:scale(.97)}'+
+'@media (max-width:430px){.hbtn-back82{width:30px;height:30px}.hbtn-back82 svg{width:16px;height:16px}}'+
+'@media (max-width:360px){.sok82{padding:0 11px;font-size:12.5px;gap:5px}.sok82 svg{width:15px;height:15px}}';
+document.head.appendChild(CSS82);
+
+/* ---------- زر الرجوع ---------- */
+var stack82=[],last82=null,skip82=false;
+
+(function(){
+  var wrap=document.querySelector('header .wrap');
+  if(!wrap||document.getElementById('back82'))return;
+  var b=document.createElement('button');
+  b.id='back82';
+  b.className='hbtn hbtn-back82';
+  b.setAttribute('aria-label','رجوع');
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>';
+  wrap.insertBefore(b,wrap.firstChild);
+})();
+
+function paintBack82(){
+  var b=document.getElementById('back82');
+  if(!b)return;
+  var show=(route!=='home')&&stack82.length>0;
+  b.style.display=show?'':'none';
+  document.body.classList.toggle('noback82',!show);
+}
+function goBack82(){
+  try{if(typeof sheetOpen!=='undefined'&&sheetOpen){closeSheet();paintBack82();return;}}catch(e){}
+  var prev=stack82.pop();
+  if(!prev){paintBack82();return;}
+  skip82=true;
+  route=prev;
+  try{render();}finally{skip82=false;}
+  try{window.scrollTo({top:0,behavior:'smooth'});}catch(e){try{window.scrollTo(0,0);}catch(e2){}}
+  paintBack82();
+}
+
+var _render82=render;
+render=function(){
+  var r=route;
+  if(!skip82&&last82&&r!==last82){
+    if(stack82[stack82.length-1]===r)stack82.pop();
+    else{stack82.push(last82);if(stack82.length>20)stack82.shift();}
+  }
+  last82=r;
+  var out=_render82.apply(null,arguments);
+  paintBack82();
+  attachSok82();
+  return out;
+};
+
+/* ---------- زر بحث/أوك في خانات البحث ---------- */
+var SIDS82=['posQ','purQ','cntQ','supQ','custQ','itemsQ','stockQ','lblQ'];
+var SOK_SVG82='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>';
+
+function attachSok82(){
+  for(var i=0;i<SIDS82.length;i++){
+    var inp=document.getElementById(SIDS82[i]);
+    if(!inp||inp.getAttribute('data-sok82'))continue;
+    var host=inp.closest?inp.closest('.inp'):null;
+    var bar=inp.closest?inp.closest('.searchbar'):null;
+    var b=document.createElement('button');
+    b.type='button';
+    b.className='sok82';
+    b.setAttribute('data-for',inp.id);
+    b.setAttribute('aria-label','بحث');
+    b.innerHTML=SOK_SVG82+'<span>بحث</span>';
+    inp.setAttribute('data-sok82','1');
+    if(host&&host.parentNode)host.parentNode.insertBefore(b,host.nextSibling);
+    else if(bar)bar.appendChild(b);
+    else if(inp.parentNode)inp.parentNode.appendChild(b);
+  }
+}
+
+function scrollTo82(el){
+  try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}
+}
+
+function runSok82(id){
+  var inp=document.getElementById(id);
+  if(!inp)return;
+  var q=String(inp.value||'').trim();
+  try{inp.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
+  if(id==='posQ'){
+    if(!q){toast('اكتب اسم الصنف الأول');try{inp.focus();}catch(e){}return;}
+    var stock=document.querySelectorAll('#view [data-act="pos-add"]');
+    if(stock.length===1){inp.blur();stock[0].click();return;}
+    if(stock.length>1){inp.blur();scrollTo82(stock[0]);toast(stock.length+' نتيجة — اختار الصنف');return;}
+    var cat=document.querySelectorAll('#view .cat-pos-card [data-act="cat-pos"]');
+    if(cat.length===1){inp.blur();cat[0].click();return;}
+    if(cat.length>1){inp.blur();scrollTo82(cat[0]);toast('مفيش في المخزون — '+cat.length+' نتيجة في الكتالوج');return;}
+    toast('مفيش صنف بالاسم ده');
+    return;
+  }
+  try{inp.blur();}catch(e){}
+}
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('#back82'):null;
+  if(b){e.preventDefault();e.stopPropagation();goBack82();return;}
+  var s=e.target.closest?e.target.closest('.sok82'):null;
+  if(s){e.preventDefault();e.stopPropagation();runSok82(s.getAttribute('data-for'));return;}
+},true);
+
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'&&e.keyCode!==13)return;
+  var el=e.target;
+  if(!el||!el.id||SIDS82.indexOf(el.id)<0)return;
+  e.preventDefault();
+  runSok82(el.id);
+},true);
+
+/* خانات البحث اللي بتظهر جوه شيت من غير render */
+try{
+  var _openSheet82=openSheet;
+  openSheet=function(){
+    var r=_openSheet82.apply(null,arguments);
+    attachSok82();
+    return r;
+  };
+}catch(e){}
+
+paintBack82();
+attachSok82();
+
+window.__bk82={
+  stack:function(){return stack82.slice();},
+  route:function(){return route;},
+  sids:SIDS82,
+  back:goBack82,
+  go:function(r){route=r;render();return route;},
+  sok:function(id){runSok82(id);},
+  paint:paintBack82
+};
 
 /* ==== _app3.js ==== */
 
