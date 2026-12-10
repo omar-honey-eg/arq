@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796883478";
+var __BUILD__="b1796883618";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -10093,8 +10093,10 @@ function pdName66(s){
   var out='';
   s.lines.forEach(function(l){
     var it=l.itemId?itemById(l.itemId):null;
+    var uw=l.unitLabel||(it?unitWordFor(it,l.unit||'box',l.qty):'');
+    var qt=(l.qty||0)+' '+uw;
     out+='<tr><td class="pd-i">'+esc(it&&it.en?it.en:l.name)+'</td>'+
-      '<td class="pd-c">'+esc(l.unitLabel||qtyLabel(it,l.unit||'box',l.qty))+'</td>'+
+      '<td class="pd-c">'+esc(qt)+'</td>'+
       '<td class="pd-p">'+money(l.price)+'</td>'+
       '<td class="pd-t">'+money(round2(l.price*l.qty-(l.disc||0)))+'</td></tr>';
   });
