@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796880725";
+var __BUILD__="b1796881390";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -9806,6 +9806,23 @@ movesSheet=function(id){
   b.textContent='+ سطر تاني لنفس الصنف بوحدة تانية';
   card.appendChild(b);
 };
+
+/* ==== _app61.js ==== */
+/* ============ build 61: سطر الفاتورة بنفس حجم سطر البحث ============ */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=
+    '.cartline.cl60{border-radius:17px;border-color:#e6ecf8;box-shadow:0 2px 8px rgba(30,64,175,.05);padding:11px 12px}'+
+    '.cl60-top{gap:10px}'+
+    '.cl60-top .nm b{font-size:14.5px;line-height:1.35;font-weight:800;color:#12203a;display:block}'+
+    '.cl60-top .nm .small.muted{display:block;font-size:11.5px;font-weight:700;color:#4a5c7a;margin-top:3px;line-height:1.5}'+
+    '.cl60 .tot{font-size:15.5px;font-weight:900;min-width:64px}'+
+    '.cl60-units button{font-size:12.5px;padding:9px 4px}'+
+    '.cl60-qty button{width:34px;height:34px}'+
+    '.cl60-in{width:46px;font-size:16px}'+
+    '.cl60-disc{margin-top:8px}';
+  document.head.appendChild(st);
+})();
 
 /* ==== _app3.js ==== */
 
