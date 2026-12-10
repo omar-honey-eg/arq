@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796912355";
+var __BUILD__="b1796912591";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -12447,6 +12447,32 @@ CSS80.textContent=
 '.h80bigs.one .h80big{min-height:150px}';
 document.head.appendChild(CSS80);
 window.__home80={html:homeHtml76};
+
+/* ==== _app81.js ==== */
+/* ================= build 81: شرائح عايمة تفضل جوه الشاشة ================= */
+var CSS81=document.createElement('style');
+CSS81.textContent=
+'.arqsync-chip{max-width:calc(100vw - 20px)!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;left:10px!important;right:auto!important}'+
+'.arqsync-chip:dir(rtl){text-align:right}'+
+'@media (max-width:360px){.arqsync-chip{font-size:11px!important;padding:6px 9px!important}}';
+document.head.appendChild(CSS81);
+
+/* لو الشريحة اتحطت بعدنا، نطبّق نفس القواعد عليها */
+function fitChip81(){
+  var chips=document.querySelectorAll('.arqsync-chip');
+  for(var i=0;i<chips.length;i++){
+    var c=chips[i],r=c.getBoundingClientRect();
+    if(r.right>window.innerWidth-4||r.left<4){
+      c.style.maxWidth=(window.innerWidth-20)+'px';
+      c.style.whiteSpace='nowrap';
+      c.style.overflow='hidden';
+      c.style.textOverflow='ellipsis';
+    }
+  }
+}
+window.addEventListener('resize',fitChip81);
+setInterval(fitChip81,2500);
+window.__fit81=fitChip81;
 
 /* ==== _app3.js ==== */
 
