@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796878557";
+var __BUILD__="b1796879359";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -8795,6 +8795,204 @@ document.addEventListener('input',function(e){
     if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(err){}}
   }
 });
+
+/* ==== _app55.js ==== */
+/* ================= تقسيم سطر البيع على أكتر من دفعة (build 55) ================= */
+ui.split=null;
+
+function splitMax51(it,b,u){
+  var f=unitFactor(it,u);
+  return Math.max(0,Math.floor((b?b.remaining:qtyOf(it.id))/f));
+}
+function splitLines51(key){
+  var l=null;
+  ui.cart.forEach(function(x){if(cartKey(x)===key)l=x;});
+  if(!l)return null;
+  var it=itemById(l.itemId);if(!it)return null;
+  var u=l.unit||'box';
+  var bs=openBatches(it.id).slice().sort(function(a,b){return (a.exp||'')<(b.exp||'')?-1:((a.exp||'')>(b.exp||'')?1:0);});
+  if(l.batchId&&!bs.some(function(b){return b.id===l.batchId;})){var cur=batchById51(l.batchId);if(cur)bs.unshift(cur);}
+  return {line:l,item:it,unit:u,batches:bs};
+}
+
+function splitSheet51(key){
+  var ctx=splitLines51(key);if(!ctx)return;
+  var l=ctx.line,it=ctx.item,u=ctx.unit;
+  if(ctx.batches.length<2){toast('الصنف ده في دفعة واحدة — مفيش حاجة تتقسم');return;}
+  var alloc={};
+  if(l.batchId&&ctx.batches.some(function(b){return b.id===l.batchId;}))alloc[l.batchId]=Number(l.qty)||0;
+  ui.split={key:key,alloc:alloc,unit:u,qty:Number(l.qty)||0,itemId:it.id,bs:ctx.batches};
+  splitSheetBody51();
+}
+
+function splitSheetBody51(){
+  var s=ui.split;if(!s)return;
+  var it=itemById(s.itemId);if(!it)return;
+  var u=s.unit;
+  var h='<p class="small muted" style="margin:0 0 8px">'+esc(dispNm(it))+' · '+qtyLabel(it,u,s.qty)+' — وزّعها على الدفعات:</p>';
+  s.bs.forEach(function(b){
+    var max=splitMax51(it,b,u);
+    var cur=s.alloc[b.id]||'';
+    h+='<div class="card" style="padding:10px;margin:0 0 8px"><div class="row"><span class="small" style="font-weight:800">صلاحية '+esc(fmtMonth(b.exp))+'</span>'+
+      '<span class="spacer"></span><span class="small muted">المتاح '+max+' '+unitWordFor(it,u,max)+'</span></div>'+
+      '<div class="row" style="margin-top:6px"><span class="small muted">الكمية</span><span class="spacer"></span>'+
+      '<input class="field" id="spq_'+b.id+'" data-b="'+b.id+'" type="number" inputmode="numeric" min="0" max="'+max+'" step="1" value="'+cur+'" style="width:88px;padding:8px;text-align:center"></div></div>';
+  });
+  var sum=0;Object.keys(s.alloc).forEach(function(k){sum+=Number(s.alloc[k])||0;});
+  h+='<div class="card" style="padding:10px"><div class="row"><span class="muted">المجموع</span><span class="spacer"></span><b id="spSum">'+sum+' / '+s.qty+'</b></div></div>';
+  h+='<div class="two" style="margin-top:8px"><button class="btn ghost" data-act="split-auto">وزّع تلقائي</button>'+
+    '<button class="btn primary" data-act="split-save">تم التقسيم</button></div>';
+  openSheet('تقسيم السطر',h);
+}
+
+function splitAuto51(){
+  var s=ui.split;if(!s)return;
+  var it=itemById(s.itemId);if(!it)return;
+  var left=s.qty;s.alloc={};
+  s.bs.forEach(function(b){
+    if(left<=0)return;
+    var max=splitMax51(it,b,s.unit);
+    var take=Math.min(max,left);
+    if(take>0){s.alloc[b.id]=take;left-=take;}
+  });
+  splitSheetBody51();
+  if(left>0)toast('الدفعات مش مكفية — فاضل '+left);
+}
+
+function splitApply51(){
+  var s=ui.split;if(!s)return;
+  var sum=0;Object.keys(s.alloc).forEach(function(k){sum+=Number(s.alloc[k])||0;});
+  if(sum!==s.qty){toast('لازم المجموع يساوي '+s.qty);return;}
+  var idx=-1;
+  ui.cart.forEach(function(x,i){if(cartKey(x)===s.key)idx=i;});
+  if(idx<0){closeSheet();ui.split=null;return;}
+  var old=ui.cart[idx];
+  var oldDisc=lineDiscOf(s.key);
+  var made=[];
+  s.bs.forEach(function(b){
+    var q=Number(s.alloc[b.id])||0;
+    if(q>0)made.push({itemId:old.itemId,qty:q,unit:old.unit||'box',batchId:b.id});
+  });
+  ui.cart.splice(idx,1);
+  made.forEach(function(nl){ui.cart.splice(idx++,0,nl);});
+  if(oldDisc>0&&made.length){
+    delete ui.lineDisc[s.key];
+    ui.lineDisc[cartKey(made[0])]=oldDisc;
+  }
+  ui.split=null;closeSheet();
+  db.draft=ui.cart;save();render();
+  toast(made.length===2?'اتقسم على دفعتين':'اتقسم على '+made.length+' دفعات');
+}
+
+/* ---- line markup: add the split chip ---- */
+var _cartLines55=cartLinesHtml;
+cartLinesHtml=function(){
+  var h=_cartLines55.apply(null,arguments);
+  var v=document.createElement('div');
+  v.innerHTML=h;
+  var lines=v.querySelectorAll('.cartline');
+  for(var i=0;i<ui.cart.length&&i<lines.length;i++){
+    var l=ui.cart[i],key=cartKey(l);
+    var chips=lines[i].querySelector('.uchips');
+    if(!chips)continue;
+    var it=itemById(l.itemId);if(!it)continue;
+    if(openBatches(it.id).length<2)continue;
+    var b=document.createElement('button');
+    b.className='uchip';
+    b.setAttribute('data-act','cart-split');
+    b.setAttribute('data-id',key);
+    b.textContent='تقسيم';
+    chips.appendChild(b);
+  }
+  return v.innerHTML;
+};
+
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var act=el.getAttribute('data-act');
+  if(act==='cart-split'){
+    e.preventDefault();e.stopPropagation();
+    splitSheet51(el.getAttribute('data-id'));
+    return;
+  }
+  if(act==='split-auto'){e.preventDefault();e.stopPropagation();splitAuto51();return;}
+  if(act==='split-save'){e.preventDefault();e.stopPropagation();splitApply51();return;}
+},true);
+
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(!t||!t.id||t.id.indexOf('spq_')!==0)return;
+  var s=ui.split;if(!s)return;
+  var bid=t.id.slice(4);
+  var b=null;s.bs.forEach(function(x){if(x.id===bid)b=x;});
+  var it=itemById(s.itemId);if(!it||!b)return;
+  var max=splitMax51(it,b,s.unit);
+  var v=Math.max(0,Math.min(max,parseInt(t.value||'0',10)||0));
+  s.alloc[bid]=v;
+  if(String(v)!==String(t.value))t.value=v;
+  var sum=0;Object.keys(s.alloc).forEach(function(k){sum+=Number(s.alloc[k])||0;});
+  var el=document.getElementById('spSum');
+  if(el)el.textContent=sum+' / '+s.qty;
+});
+
+/* ==== _app56.js ==== */
+/* ============ build 56: ضغطة مطولة على سطر الفاتورة = كارت الصنف، والتقسيم جواه ============ */
+
+/* ---- 1) التقسيم متاح من داخل كارت الصنف ---- */
+var _movesSheet56 = movesSheet;
+movesSheet = function(id){
+  _movesSheet56(id);
+  var card = document.getElementById('sheetCard');
+  if(!card) return;
+  var it = itemById(id); if(!it) return;
+  var line = null;
+  ui.cart.forEach(function(l){ if(!line && l.itemId === id) line = l; });
+  if(!line) return;
+  var edit = card.querySelector('[data-act="item-edit"]');
+  if(!edit) return;
+  var u = line.unit || 'box', key = cartKey(line);
+  var wrap = document.createElement('div');
+  wrap.innerHTML = '<p class="small muted" style="margin:10px 2px 6px">في الفاتورة: ' + esc(qtyLabel(it, u, line.qty)) +
+    ' — تقدر تقسّمها على أكتر من دفعة، كل واحدة بتاريخها.</p>' +
+    '<button class="btn ghost wide" data-act="cart-split" data-id="' + esc(key) + '">تقسيم السطر على دفعات</button>';
+  edit.parentNode.insertBefore(wrap, edit);
+};
+
+/* ---- 2) الضغطة المطولة على سطر الفاتورة تفتح كارت الصنف ---- */
+var lp56 = null, lp56x = 0, lp56y = 0, lp56fire = false;
+function lp56clear(){ if(lp56){ clearTimeout(lp56); lp56 = null; } }
+document.addEventListener('pointerdown', function(e){
+  var line = e.target.closest && e.target.closest('.cartline');
+  if(!line) return;
+  if(e.target.closest('button,input,select,textarea,a')) return;
+  if(typeof lp51clear === 'function') lp51clear();
+  var inc = line.querySelector('[data-act="cart-inc"]');
+  if(!inc) return;
+  var key = inc.getAttribute('data-key') || inc.getAttribute('data-id');
+  if(!key) return;
+  var id = key.split('|')[0];
+  lp56clear();
+  lp56x = e.clientX || 0; lp56y = e.clientY || 0;
+  lp56 = setTimeout(function(){
+    lp56 = null;
+    if(!itemById(id)) return;
+    lp56fire = true;
+    setTimeout(function(){ lp56fire = false; }, 900);
+    if(navigator.vibrate){ try{ navigator.vibrate(14); }catch(_){} }
+    movesSheet(id);
+  }, 520);
+}, true);
+document.addEventListener('pointermove', function(e){
+  if(!lp56) return;
+  if(Math.abs((e.clientX || 0) - lp56x) > 10 || Math.abs((e.clientY || 0) - lp56y) > 10) lp56clear();
+}, true);
+document.addEventListener('pointerup', lp56clear, true);
+document.addEventListener('pointercancel', lp56clear, true);
+document.addEventListener('click', function(e){
+  if(!lp56fire) return;
+  lp56fire = false;
+  e.preventDefault(); e.stopPropagation();
+}, true);
 
 /* ==== _app3.js ==== */
 
