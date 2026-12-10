@@ -113,6 +113,19 @@
     return state.device;
   }
 
+  /* ---------------- حماية: بيانات تجريبية ---------------- */
+  // أسماء الأصناف اللي البرنامج بيرشّها أول مرة. لو كل أصناف الجهاز
+  // من القائمة دي يبقى ده جهاز لسه متفتحش على بيانات حقيقية.
+  var SEED_NAMES = ['بانادول أدفانسي', 'أوجمينتين', 'كونجيستال', 'فولتارين', 'زيرتيك', 'نيكسيوم', 'سيتال', 'جلوكوفاج'];
+  function looksDemo() {
+    var items = (D && D.items) || [];
+    if (!items.length) { return false; }        // فاضي: مفيش حاجة تترفع أصلًا
+    for (var i = 0; i < items.length; i++) {
+      if (SEED_NAMES.indexOf(String(items[i].name || '').trim()) < 0) { return false; }
+    }
+    return items.length <= 9;
+  }
+
   /* ---------------- الوقت (ساعة واحدة متزايدة) ---------------- */
   function stamp() {
     var t = Date.now();
@@ -562,13 +575,17 @@
     var rows = [];
     rows.push('<div class="arqsync-card">');
     if (!auth) {
-      rows.push('<p class="small muted">المزامنة محتاجة تسجيل دخول بحساب الصيدلية (جوجل أو ماجيك لينك). البيانات بتتخزن في مشروع Supabase بتاعك لوحده.</p>');
-      rows.push('<button class="btn primary wide" id="arqSyncLogin">تسجيل الدخول بجوجل</button>');
-      rows.push('<div class="row" style="gap:8px;margin-top:10px"><input class="inp" id="arqSyncEmail" type="email" inputmode="email" autocomplete="email" placeholder="الإيميل بتاعك" style="flex:1"></div>');
-      rows.push('<button class="btn wide" id="arqSyncMagic" style="margin-top:8px">ابعتلي ماجيك لينك على الإيميل</button>');
+      rows.push('<p class="small muted">المزامنة محتاجة تسجيل دخول بحساب الصيدلية. البيانات بتتخزن في مشروع Supabase بتاعك لوحده.</p>');
+      rows.push('<div class="row" style="gap:8px"><input class="inp" id="arqSyncEmail" type="email" inputmode="email" autocomplete="email" placeholder="الإيميل بتاعك" style="flex:1"></div>');
+      rows.push('<button class="btn primary wide" id="arqSyncMagic" style="margin-top:8px">ابعتلي ماجيك لينك على الإيميل</button>');
       rows.push('<p class="small muted" id="arqSyncMsg" style="margin-top:8px">' + (state.magic ? 'اتبعت لينك على ' + state.magic.email + ' — افتحه من نفس المتصفح وهتدخل لوحدك.' : 'الماجيك لينك بيفتح من المتصفح اللي طلبه.') + '</p>');
+      rows.push('<p class="small muted" style="margin-top:14px">أو</p>');
+      rows.push('<button class="btn ghost wide" id="arqSyncLogin">تسجيل الدخول بجوجل</button>');
     } else if (!state.pharmacy) {
       rows.push('<p class="small muted">مسجل دخول: ' + (auth.email || '—') + '</p>');
+      if (looksDemo()) {
+        rows.push('<p class="small" style="color:#b3261e">الجهاز ده لسه فيه البيانات التجريبية اللي البرنامج بيرشّها أول مرة، فمش هنرفعها للسحابة. افتح البرنامج من الجهاز اللي فيه بياناتك الحقيقية واعمل الصيدلية من هناك. ولو ده فعلًا جهاز جديد وعايز تبدأ فاضي، امسح البيانات التجريبية من البرنامج الأول (بداية جديدة) وبعدين ارجع هنا.</p>');
+      }
       rows.push('<button class="btn primary wide" id="arqSyncCreate">إنشاء صيدلية على السحابة</button>');
       rows.push('<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="arqSyncCode" placeholder="كود الدعوة (لجهاز تاني)" style="flex:1"><button class="btn" id="arqSyncJoin">انضمام</button></div>');
     } else {
@@ -630,6 +647,11 @@
     }
     if (el('arqSyncCreate')) {
       el('arqSyncCreate').onclick = function () {
+        if (looksDemo()) {
+          note('guard', 'الجهاز فيه بيانات تجريبية — مرفعناهاش للسحابة');
+          openPanel();
+          return;
+        }
         var nm = (D.settings && D.settings.pharmacy) || '';
         if (!nm) { nm = prompt('اسم الصيدلية؟') || ''; }
         if (!nm) { return; }
