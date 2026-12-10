@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796883618";
+var __BUILD__="b1796883887";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -10196,9 +10196,9 @@ function pdEnsureStyle66(){
    '#printDoc[data-measure]{display:block!important;position:absolute!important;left:-10000px!important;top:0!important;visibility:hidden!important}'+
    '@media print{'+
      'html,body{background:#fff!important;margin:0!important;padding:0!important}'+
-     'body>*:not(#printDoc){display:none!important}'+
-     '#printDoc{display:block!important}'+
-     '#printDoc,#printDoc *{visibility:visible!important}'+
+     'body.pd-printing>*:not(#printDoc){display:none!important}'+
+     'body.pd-printing #printDoc{display:block!important}'+
+     'body.pd-printing #printDoc,body.pd-printing #printDoc *{visibility:visible!important}'+
      '#printDoc .pd{width:auto!important;max-width:none!important;box-shadow:none!important;border-radius:0!important;'+
        'padding:0!important;margin:0!important;transform:none!important}'+
      '#printDoc .pd-head{border-bottom-color:#1e40af!important}'+
@@ -10248,6 +10248,7 @@ function buildPrintDoc66(s){
 function pdCleanup66(){
   var el=document.getElementById('printDoc');
   if(el&&el.parentNode)el.parentNode.removeChild(el);
+  document.body.classList.remove('pd-printing');
 }
 function printSale66(s){
   if(!s)return false;
@@ -10422,6 +10423,185 @@ document.addEventListener('click',function(e){
   }
   if(act==='sup-save'){supplySave67();return;}
   if(act==='col-pick'){collectSheet(id);return;}
+},false);
+
+/* ==== _app68.js ==== */
+/* ============ build 68: توريد وصرف + تقرير توريد وتقرير صرف ============ */
+/* تصحيح من عمر: حركات الدرج توريد (داخل) وصرف (خارج)، والتحصيل من العميل مكانه شاشة العملاء. */
+
+var SPEND_CATS68=[
+  {v:'expense',t:'مصروف'},
+  {v:'supplier',t:'مورد'},
+  {v:'salary',t:'راتب'},
+  {v:'withdraw',t:'سحب'},
+  {v:'other',t:'حاجة تانية'}
+];
+function kindLabel68(c){
+  if(c.kind==='spend')return spendCatLabel68(c.cat);
+  var m={supply:'توريد',sale:'بيع نقدي',collect:'تحصيل من عميل',transfer:'تحويل بين الخزنتين',
+    'shift-diff':'فرق وردية',purchase:'مشتريات',manual:'حركة يدوية',refund:'مرتجع',return:'مرتجع',pay:'تحصيل'};
+  return m[c.kind]||c.kind||'حركة';
+}
+function spendCatLabel68(v){
+  for(var i=0;i<SPEND_CATS68.length;i++)if(SPEND_CATS68[i].v===v)return SPEND_CATS68[i].t;
+  return 'صرف';
+}
+function spendSheet68(){
+  ui.cashBox=ui.cashBox||'daily';
+  ui.spendCat=ui.spendCat||'expense';
+  var boxBtn=function(v,label,id){return '<button class="btn '+(ui.cashBox===v?'primary':'ghost')+'" data-act="spd-box" data-v="'+v+'" id="'+id+'">'+label+'</button>';};
+  var cats='';
+  SPEND_CATS68.forEach(function(c){
+    cats+='<button class="chip '+(ui.spendCat===c.v?'on':'')+'" data-act="spd-cat" data-v="'+c.v+'">'+c.t+'</button>';
+  });
+  openSheet('صرف',
+    '<p class="small muted" style="margin:0 0 10px">فلوس خارجة من الدرج — مصروف أو مورد أو راتب أو سحب.</p>'+
+    '<label class="f">الخزنة</label><div class="two">'+
+      boxBtn('daily','اليومية','spdDaily')+boxBtn('main','الرئيسية','spdMain')+'</div>'+
+    '<label class="f" style="margin-top:10px">راح فين؟</label>'+
+    '<div class="chips" style="padding:0 0 6px">'+cats+'</div>'+
+    '<label class="f" for="spdAmt">المبلغ (ج.م)</label>'+
+    '<input class="field" id="spdAmt" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0">'+
+    '<label class="f" for="spdWhy">تفاصيل</label>'+
+    '<input class="field" id="spdWhy" placeholder="مثال: فاتورة مورد النيل، سلفة، كهربا">'+
+    '<div class="err hidden" id="spdErr"></div>'+
+    '<button class="btn primary wide" data-act="spd-save" style="margin-top:12px">تسجيل الصرف</button>');
+}
+function spendSave68(){
+  var amt=round2(Math.max(0,parseFloat(($('spdAmt')||{}).value||'0')||0));
+  var why=(($('spdWhy')||{}).value||'').trim();
+  var err=$('spdErr');
+  var box=ui.cashBox||'daily';
+  if(!amt){err.textContent='اكتب المبلغ.';err.classList.remove('hidden');return;}
+  if(amt>boxBalance(box)+0.004){err.textContent='المبلغ أكبر من رصيد '+boxLabel(box)+' ('+money(boxBalance(box))+' ج.م).';err.classList.remove('hidden');return;}
+  db.cash.push({id:uid(),at:new Date().toISOString(),dir:'out',amount:amt,kind:'spend',
+    cat:ui.spendCat||'expense',ref:'صرف — '+spendCatLabel68(ui.spendCat)+(why?' — '+why:''),box:box,by:whoNow()});
+  save();closeSheet();render();toast('اتسجل صرف '+money(amt)+' ج.م من '+boxLabel(box));
+}
+
+/* ---------- تقارير: توريد / صرف ---------- */
+function repRange68(){
+  if(!ui.rep68)ui.rep68={from:'',to:''};
+  var r=ui.rep68;
+  if(!r.from||!r.to){
+    var d=new Date(),y=d.getFullYear(),m=d.getMonth();
+    r.from=ymd68(new Date(y,m,1));r.to=ymd68(new Date(y,m+1,0));
+  }
+  return r;
+}
+function ymd68(d){
+  var p=function(n){return (n<10?'0':'')+n;};
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function cashRepRows68(dir,from,to){
+  var a=db.cash.filter(function(c){
+    if(c.dir!==dir)return false;
+    var day=String(c.at).slice(0,10);
+    return day>=from&&day<=to;
+  });
+  a.sort(function(x,y){return String(x.at)<String(y.at)?-1:1;});
+  return a;
+}
+function cashRepSheet68(dir){
+  var r=repRange68();
+  var rows=cashRepRows68(dir,r.from,r.to);
+  var total=rows.reduce(function(s,c){return s+c.amount;},0);
+  var byKind={};
+  rows.forEach(function(c){
+    var k=kindLabel68(c);
+    byKind[k]=(byKind[k]||0)+c.amount;
+  });
+  var title=dir==='in'?'تقرير توريد':'تقرير صرف';
+  var h='<div class="two" style="margin-bottom:8px">'+
+    '<div><label class="f" for="repFrom">من تاريخ</label><input class="field" id="repFrom" type="date" value="'+r.from+'"></div>'+
+    '<div><label class="f" for="repTo">لتاريخ</label><input class="field" id="repTo" type="date" value="'+r.to+'"></div></div>';
+  h+='<div class="card" style="margin:0 0 10px"><div class="row"><span class="muted">'+(dir==='in'?'إجمالي التوريد':'إجمالي الصرف')+'</span><span class="spacer"></span>'+
+     '<b style="font-size:20px;color:'+(dir==='in'?'var(--g2)':'var(--red)')+'">'+money(total)+' ج.م</b></div>'+
+     '<div class="small muted" style="margin-top:4px">'+rows.length+' حركة · من '+fmtDate(r.from)+' إلى '+fmtDate(r.to)+'</div></div>';
+  var ks=Object.keys(byKind);
+  if(ks.length){
+    h+='<div class="chips" style="padding:0 0 8px">';
+    ks.forEach(function(k){h+='<span class="chip">'+esc(k)+' · '+money(byKind[k])+'</span>';});
+    h+='</div>';
+  }
+  if(!rows.length){
+    h+='<div class="empty"><div class="ic">'+IC.check+'</div><h3>مفيش حركات في الفترة دي</h3><p>غيّر التاريخ أو سجّل حركة.</p></div>';
+  }else{
+    rows.forEach(function(c){
+      var lbl=c.kind==='spend'?spendCatLabel68(c.cat):(c.kind==='supply'?'توريد':(c.ref||kindLabel68(c)));
+      h+='<div class="resline"><div class="nm"><b>'+esc(lbl)+'</b>'+
+        '<span class="small muted">'+fmtDate(String(c.at).slice(0,10))+' · '+fmtTime(c.at)+' · '+boxLabel(boxOf(c))+(c.by?' · '+esc(c.by):'')+'</span></div>'+
+        '<span style="font-weight:800;color:'+(dir==='in'?'var(--g2)':'var(--red)')+'">'+(dir==='in'?'+':'−')+money(c.amount)+'</span></div>';
+    });
+  }
+  h+='<button class="btn ghost wide" data-act="cashrep-print" data-v="'+dir+'" style="margin-top:12px">اطبع التقرير</button>';
+  openSheet(title,h,function(){
+    ['repFrom','repTo'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el)el.addEventListener('change',function(){
+        var rr=repRange68();
+        if(id==='repFrom')rr.from=el.value||rr.from; else rr.to=el.value||rr.to;
+        cashRepSheet68(dir);
+      });
+    });
+  });
+}
+function cashRepText68(dir){
+  var r=repRange68();
+  var rows=cashRepRows68(dir,r.from,r.to);
+  var total=rows.reduce(function(s,c){return s+c.amount;},0);
+  var t=(dir==='in'?'تقرير توريد':'تقرير صرف')+' — '+fmtDate(r.from)+' إلى '+fmtDate(r.to)+'\n';
+  rows.forEach(function(c){
+    var lbl=c.kind==='spend'?spendCatLabel68(c.cat):(c.kind==='supply'?'توريد':(c.ref||kindLabel68(c)));
+    t+=fmtDate(String(c.at).slice(0,10))+' · '+lbl+' · '+money(c.amount)+'\n';
+  });
+  t+='الإجمالي: '+money(total)+' ج.م';
+  return t;
+}
+
+/* ---------- أزرار الخزينة ---------- */
+var _viewCash68=viewCash;
+viewCash=function(){
+  var h=_viewCash68.apply(null,arguments);
+  var marker='<button class="btn ghost" data-act="cash-add">+ حركة خزينة</button></div>';
+  if(h.indexOf(marker)>-1){
+    h=h.replace(marker,marker+
+      '<div class="two" style="margin-bottom:8px">'+
+      '<button class="btn primary" data-act="cash-supply">توريد</button>'+
+      '<button class="btn ghost" data-act="cash-spend">صرف</button></div>'+
+      '<div class="two" style="margin-bottom:10px">'+
+      '<button class="btn ghost" data-act="cash-rep-in">تقرير توريد</button>'+
+      '<button class="btn ghost" data-act="cash-rep-out">تقرير صرف</button></div>');
+  }
+  return h;
+};
+document.addEventListener('click',function(e){
+  var el=e.target.closest?e.target.closest('[data-act]'):null;
+  if(!el)return;
+  var act=el.getAttribute('data-act'),v=el.getAttribute('data-v');
+  if(act==='cash-spend'){spendSheet68();return;}
+  if(act==='cash-rep-in'){cashRepSheet68('in');return;}
+  if(act==='cash-rep-out'){cashRepSheet68('out');return;}
+  if(act==='spd-box'){
+    ui.cashBox=v||'daily';
+    var d=document.getElementById('spdDaily'),m=document.getElementById('spdMain');
+    if(d)d.className='btn '+(ui.cashBox==='daily'?'primary':'ghost');
+    if(m)m.className='btn '+(ui.cashBox==='main'?'primary':'ghost');
+    return;
+  }
+  if(act==='spd-cat'){
+    ui.spendCat=v||'expense';
+    var chips=document.querySelectorAll('[data-act="spd-cat"]');
+    for(var i=0;i<chips.length;i++)chips[i].className='chip '+(chips[i].getAttribute('data-v')===ui.spendCat?'on':'');
+    return;
+  }
+  if(act==='spd-save'){spendSave68();return;}
+  if(act==='cashrep-print'){
+    var txt=cashRepText68(v==='in'?'in':'out');
+    try{navigator.clipboard&&navigator.clipboard.writeText(txt);}catch(err){}
+    toast('اتنسخ التقرير — الصقه في واتساب أو وورد');
+    return;
+  }
 },false);
 
 /* ==== _app3.js ==== */
