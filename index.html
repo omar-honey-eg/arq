@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796878450";
+var __BUILD__="b1796878557";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -8702,6 +8702,99 @@ render=function(){
   }
   return r;
 };
+
+/* ==== _app54.js ==== */
+/* ================= البحث هو الكتالوج (build 54) ================= */
+ui.stockQ=ui.stockQ||'';
+
+function catHitRows54(q,act){
+  if(!catReady()||!q||q.length<2)return {html:'',list:[]};
+  var res=catMatches(q,10);
+  if(!res.length)return {html:'',list:res};
+  var html=res.map(function(d,i){
+    return '<button class="resline posrow zero" data-act="'+act+'" data-i="'+i+'">'+
+      '<div class="nm"><b>'+esc(d.en||d.ar)+'</b><span class="sub"><span class="bal">الرصيد 0</span> · مش في المخزون — دوس يتضاف</span></div>'+
+      '<span class="plus">+</span></button>';
+  }).join('');
+  return {html:html,list:res};
+}
+
+/* ---- stock screen: search box + catalogue in the same list ---- */
+var _viewStock54=viewStock;
+viewStock=function(){
+  var q=(ui.stockQ||'').trim();
+  var h=_viewStock54.apply(null,arguments);
+  var bar='<div class="searchbar"><div class="inp">'+IC.search+'<input id="stockQ" placeholder="ابحث بالاسم أو الكود أو الباركود…" value="'+esc(q)+'" autocomplete="off"></div></div>';
+  if(!q)return bar+h;
+  var nq=norm(q),hits=db.items.filter(function(it){
+    return norm(it.name).indexOf(nq)>-1||norm(it.en||'').indexOf(nq)>-1||
+      String(it.code||'').toLowerCase().indexOf(q.toLowerCase())>-1||(it.bc||'').indexOf(q)>-1;
+  });
+  var cat=catHitRows54(q,'cat-new');
+  var body='';
+  if(hits.length){
+    body=hits.map(function(it){
+      var st=statusOf(it),mg=marginOf(it),k=st51(it).k;
+      return '<article class="item '+(k==='exp'?'expired':(k==='out'?'out':(k==='soon'?'expiring':'')))+'">'+
+        '<div class="row"><div class="nm" style="flex:1"><b>'+esc(it.name)+'</b>'+(it.en?'<span class="en">'+esc(it.en)+'</span>':'')+'</div>'+
+        '<div style="text-align:end"><b style="font-size:13.5px">الرصيد: '+unitsText(st.qty,it)+'</b>'+
+        '<div class="small muted">'+money(priceFor(it,'box'))+' ج.م / علبة</div></div></div>'+
+        '<div class="meta">'+stPill51(it)+
+          '<div class="acts"><button data-act="item-edit" data-id="'+it.id+'">تعديل</button>'+
+          '<button data-act="item-batches" data-id="'+it.id+'">دفعات</button></div></div></article>';
+    }).join('');
+  }
+  if(cat.html)body+='<div class="cat-inline">'+cat.html+'</div>';
+  if(!body)body='<div class="empty"><div class="ic">'+IC.search+'</div><h3>مفيش نتايج</h3><p>ولا في المخزون ولا في الكتالوج.</p></div>';
+  return bar+body;
+};
+
+/* ---- items tab: same unified search, no separate catalogue button ---- */
+var _render54=render;
+render=function(){
+  var r=_render54.apply(null,arguments);
+  var v=$('view');if(!v)return r;
+  var btns=v.querySelectorAll('[data-act="cat-open"]');
+  for(var i=0;i<btns.length;i++)btns[i].parentNode.removeChild(btns[i]);
+  if(route!=='items')return r;
+  var q=(ui.itemsQ||'').trim();
+  var cat=catHitRows54(q,'cat-new');
+  if(!cat.html)return r;
+  var host=v.querySelector('article.item');
+  var box=document.createElement('div');
+  box.className='cat-inline';
+  box.innerHTML=cat.html;
+  if(host&&host.parentNode)host.parentNode.insertBefore(box,host);else v.appendChild(box);
+  return r;
+};
+
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  if(el.getAttribute('data-act')==='cat-new'){
+    e.preventDefault();e.stopPropagation();
+    var i=parseInt(el.getAttribute('data-i'),10);
+    var box=el.closest('.cat-inline');
+    var list=[];
+    if(box){
+      var all=[].slice.call(box.querySelectorAll('[data-act="cat-new"]'));
+      var idx=all.indexOf(el);
+      var q=(ui.stockQ||ui.itemsQ||'').trim();
+      list=catMatches(q,10);
+      if(idx>=0&&list[idx]){catPickNew(list[idx].ar,list[idx].en);return;}
+    }
+    if(ui.catNew&&ui.catNew[i])catPickNew(ui.catNew[i].ar,ui.catNew[i].en);
+    return;
+  }
+},true);
+
+document.addEventListener('input',function(e){
+  if(e.target&&e.target.id==='stockQ'){
+    var v=e.target.value,pos=e.target.selectionStart;
+    ui.stockQ=v;render();
+    var n=document.getElementById('stockQ');
+    if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(err){}}
+  }
+});
 
 /* ==== _app3.js ==== */
 
