@@ -7606,17 +7606,17 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var b1796877934="b45-1796875700";
+var __BUILD__="b1796878023";
 (function(){
   try{
-    if(sessionStorage.getItem('aqr-reload')===b1796877934)sessionStorage.removeItem('aqr-reload');
+    if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
   }catch(e){}
   setTimeout(function(){
     try{
       if(!window.fetch)return;
       fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
-        var m=t.match(/b1796877934\s*=\s*"([^"]+)"/);
-        if(!m||!m[1]||m[1]===b1796877934)return;
+        var m=t.match(/__BUILD__\s*=\s*"([^"]+)"/);
+        if(!m||!m[1]||m[1]===__BUILD__)return;
         var done=false;
         try{done=sessionStorage.getItem('aqr-reload')===m[1];}catch(e){}
         if(done)return;
@@ -7789,7 +7789,7 @@ document.addEventListener('click',function(e){
 (function(){
   var CHECK_MS=20000;
   function stampOf(txt){
-    var m=txt.match(/b1796877934\s*=\s*"([^"]+)"/);
+    var m=txt.match(/__BUILD__\s*=\s*"([^"]+)"/);
     return m?m[1]:'';
   }
   function check(){
@@ -7797,7 +7797,7 @@ document.addEventListener('click',function(e){
       if(!window.fetch)return;
       fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
         var s=stampOf(t);
-        if(!s||s===b1796877934)return;
+        if(!s||s===__BUILD__)return;
         var done=false;
         try{done=sessionStorage.getItem('aqr-reload')===s;}catch(e){}
         if(done)return;
