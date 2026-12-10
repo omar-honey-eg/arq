@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796883304";
+var __BUILD__="b1796883478";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -10104,7 +10104,7 @@ function pdInvoiceHtml66(s){
   var st=db.settings||{};
   var p=pdCfg66();
   var cust=s.customerId?custById(s.customerId):null;
-  var showName=p.showName!==false, showLogo=p.showLogo!==false&&!!st.logo;
+  var showName=p.showName!==false, showLogo=p.showLogo!==false;
   var h='<div class="pd" data-paper="'+p.paper+'">';
   h+='<div class="pd-head">';
   h+='<div class="pd-brand">'+
