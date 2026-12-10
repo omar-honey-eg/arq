@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796879849";
+var __BUILD__="b1796880216";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -9619,6 +9619,85 @@ document.addEventListener('click',function(e){
     save();
     toast('اتولد '+n+' باركود');
     drawLabels58();
+    return;
+  }
+},true);
+
+/* ==== _app59.js ==== */
+/* ============ build 59: نفس الصنف في سطرين بوحدتين مختلفتين ============ */
+function unitsFor59(it){
+  var out=[];
+  if(priceFor(it,'box')>0)out.push('box');
+  if(unitsPerStrip(it)>0&&priceFor(it,'strip')>0)out.push('strip');
+  if(priceFor(it,'unit')>0)out.push('unit');
+  return out;
+}
+function addSecondLine59(key,u){
+  var line=null;
+  ui.cart.forEach(function(x){if(cartKey(x)===key)line=x;});
+  if(!line)return;
+  var it=itemById(line.itemId);
+  if(!it)return;
+  if((line.unit||'box')===u){toast('السطر ده أصلاً '+unitWordFor(it,u,1));return;}
+  var avail=qtyOf(it.id),f=unitFactor(it,u),maxQ=Math.floor(avail/f);
+  if(maxQ<=0){toast('الرصيد مش مكفي '+unitWordFor(it,u,1));return;}
+  var target=line.itemId+'|'+u+'|'+(line.batchId||'');
+  var ex=null;
+  ui.cart.forEach(function(x){if(cartKey(x)===target)ex=x;});
+  if(ex)ex.qty=Math.min(ex.qty+1,maxQ);
+  else ui.cart.push({itemId:line.itemId,qty:1,unit:u,batchId:line.batchId||null});
+  db.draft=ui.cart;save();render();closeSheet();
+  toast('بقى عندك سطرين لنفس الصنف: '+unitWordFor(it,line.unit||'box',1)+' + '+unitWordFor(it,u,1));
+}
+function secondLineSheet59(key){
+  var line=null;
+  ui.cart.forEach(function(x){if(cartKey(x)===key)line=x;});
+  if(!line)return;
+  var it=itemById(line.itemId);
+  if(!it)return;
+  var cur=line.unit||'box',avail=qtyOf(it.id);
+  var h='<p class="small muted" style="margin:0 0 8px">'+esc(dispNm(it))+' — السطر الحالي '+qtyLabel(it,cur,line.qty)+'، والفاتورة تقدر تشيل نفس الصنف في سطر تاني بوحدة تانية.</p>';
+  var any=false;
+  unitsFor59(it).forEach(function(u){
+    if(u===cur)return;
+    var f=unitFactor(it,u),maxQ=Math.floor(avail/f);
+    any=true;
+    h+='<button class="resline" style="width:100%;text-align:start;margin-bottom:6px'+(maxQ<=0?';opacity:.5':'')+'" data-act="line2-add" data-key="'+esc(key)+'" data-v="'+u+'"'+(maxQ<=0?' disabled':'')+'>'+
+      '<div class="nm"><b>سطر '+unitWordFor(it,u,1)+'</b><span class="small muted">'+money(priceFor(it,u))+' ج.م · المتاح '+maxQ+'</span></div>'+
+      '<span class="small">ضيف</span></button>';
+  });
+  if(!any)h+='<p class="small muted">الصنف ده مفيهوش غير وحدة واحدة.</p>';
+  openSheet('سطر تاني لنفس الصنف',h);
+}
+var _cartLines59=cartLinesHtml;
+cartLinesHtml=function(){
+  var h=_cartLines59.apply(null,arguments);
+  var v=document.createElement('div');
+  v.innerHTML=h;
+  var lines=v.querySelectorAll('.cartline');
+  for(var i=0;i<ui.cart.length&&i<lines.length;i++){
+    var l=ui.cart[i],it=itemById(l.itemId);
+    if(!it)continue;
+    var chips=lines[i].querySelector('.uchips');
+    if(!chips)continue;
+    if(unitsFor59(it).length<2)continue;
+    var b=document.createElement('button');
+    b.className='uchip';
+    b.setAttribute('data-act','line2-open');
+    b.setAttribute('data-id',cartKey(l));
+    b.textContent='+ سطر بوحدة تانية';
+    chips.appendChild(b);
+  }
+  return v.innerHTML;
+};
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');
+  if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(a==='line2-open'){e.preventDefault();e.stopPropagation();secondLineSheet59(el.getAttribute('data-id'));return;}
+  if(a==='line2-add'){
+    e.preventDefault();e.stopPropagation();
+    addSecondLine59(el.getAttribute('data-key'),el.getAttribute('data-v'));
     return;
   }
 },true);
