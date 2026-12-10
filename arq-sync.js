@@ -167,7 +167,7 @@
     return fetch(base() + '/auth/v1/otp', {
       method: 'POST',
       headers: { 'apikey': CFG.anonKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email, create_user: true, gotrue_meta_security: {} })
+      body: JSON.stringify({ email: email, create_user: true, gotrue_meta_security: {}, redirect_to: redirectTo() })
     }).then(function (r) {
       return r.text().then(function (txt) {
         var j = null;
