@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796881663";
+var __BUILD__="b1796881923";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -9282,7 +9282,7 @@ function impApply(){
     if(r.mode==='skip'){skipped++;return;}
     if(r.mode==='create'||!r.itemId){
       db.items.push({id:uid(),name:r.name,en:'',code:r.code||'',bc:r.bc||'',price:r.price||0,min:5,at:todayISO(),
-        perBox:1,perStrip:0,unit:'علبة',pBox:r.price||0,pStrip:0,pUnit:0,costRef:r.cost||0});
+        perBox:1,perStrip:0,unit:'قرص',pBox:r.price||0,pStrip:0,pUnit:0,costRef:r.cost||0});
       created++;return;
     }
     var o=itemById(r.itemId);
@@ -9922,6 +9922,155 @@ setCartUnit=function(key,u){
   _setUnit60.apply(null,arguments);
   if(line&&ui.cart.indexOf(line)>-1){ui.act60=cartKey(line);render();}
 };
+
+/* ==== _app63.js ==== */
+/* ============ build 63: فورم الصنف — سعر واحد للعلبة والشريط بيتحسب لوحده ============ */
+var _itemForm63=itemForm;
+itemForm=function(item,barcode){
+  _itemForm63.apply(null,arguments);
+  var pBox=$('pBoxIn'),pStrip=$('pStripIn'),pUnit=$('pUnitIn');
+  var perStrip=$('perStripIn'),perBox=$('perBoxIn'),unitSel=$('unitIn');
+  if(!pBox||!pStrip||!pUnit)return;
+  if(unitSel&&item&&item.unit&&unitList().indexOf(item.unit)<0)unitSel.value='قرص';
+  var touched={strip:false,unit:false};
+  function perBoxU(){
+    var ps=Math.max(0,parseInt(perStrip.value||'0',10)||0);
+    var pb=Math.max(1,parseInt(perBox.value||'1',10)||1);
+    return ps>0?ps*pb:pb;
+  }
+  function unitName(){return (unitSel&&unitSel.value)||'قرص';}
+  function paint(){
+    var n=perBoxU(),u=unitName();
+    var lab=pUnit.parentNode?pUnit.parentNode.querySelector('label'):null;
+    if(lab)lab.textContent='سعر '+u+' (ج.م)';
+    var show=(n>1&&u!=='علبة');
+    if(pUnit.parentNode)pUnit.parentNode.style.display=show?'':'none';
+    return show;
+  }
+  function derive(mode){
+    var box=Math.max(0,parseFloat(pBox.value||'0')||0);
+    var ps=Math.max(0,parseInt(perStrip.value||'0',10)||0);
+    var n=perBoxU(),show=paint();
+    function set(el,val){
+      if(mode==='init'){
+        var cur=parseFloat(el.value||'0')||0;
+        if(cur>0)return;
+      }
+      el.value=val>0?round2(val):'';
+    }
+    var pb=Math.max(1,parseInt(perBox.value||'1',10)||1);
+    if(ps>0&&(mode!=='init'||!touched.strip))set(pStrip,box/pb);
+    if(show&&(mode!=='init'||!touched.unit))set(pUnit,box/n);
+  }
+  pBox.addEventListener('input',function(){derive('box');});
+  perStrip.addEventListener('input',function(){touched.strip=false;derive('box');});
+  perBox.addEventListener('input',function(){derive('box');});
+  if(unitSel)unitSel.addEventListener('change',function(){derive('box');});
+  pStrip.addEventListener('input',function(){touched.strip=true;});
+  pUnit.addEventListener('input',function(){touched.unit=true;});
+  derive('init');
+  paint();
+};
+
+/* ==== _app64.js ==== */
+/* ============ build 64: الحفظ يقفل ويرجع، ومفيش دبل-تاپ ============ */
+var _saveItem64=saveItem;
+saveItem=function(editId){
+  ui.movesId=null;
+  return _saveItem64.apply(null,arguments);
+};
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');
+  if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(!(a==='item-save'||a==='pur-save'||a==='pay-confirm'||/-save$/.test(a)))return;
+  if(el.getAttribute('data-busy')==='1'){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();return;}
+  var old=el.textContent;
+  el.setAttribute('data-busy','1');
+  el.style.opacity='.6';
+  el.textContent='بيسجّل…';
+  setTimeout(function(){
+    if(el&&document.body.contains(el)){
+      el.removeAttribute('data-busy');
+      el.style.opacity='';
+      el.textContent=old;
+    }
+  },1300);
+},true);
+
+/* ==== _app65.js ==== */
+/* ================= حماية اسم الصنف المختار + إصلاح حفظ التعديل (build 65) ================= */
+/* مشكلة: فلتر الأسماء (build 42) بيشيل <span id="pickedAr"> لأنه عربي وجنبه الاسم الإنجليزي،
+   فبيقتل saveItem (بيقرأ pickedAr.textContent) وبيقتل اختيار دواء تاني. الحل: نحفظ الاسم
+   العربي في الذاكرة ونرجّع الـspan مخفي بعد كل فلتر، وقبل أي حفظ. */
+(function(){
+  var P=function(id){return document.getElementById(id);};
+  var store={ar:'',en:''};
+
+  function wrapDiv(){
+    var pk=P('picked');if(!pk)return null;
+    var c=pk.firstChild;
+    while(c&&c.nodeType===1&&c.tagName==='DIV'){return c;}
+    return pk;
+  }
+  function ensure(){
+    var pk=P('picked');if(!pk)return;
+    var wrap=wrapDiv();
+    var pa=P('pickedAr');
+    if(!pa){
+      pa=document.createElement('span');pa.id='pickedAr';pa.style.display='none';
+      if(wrap&&wrap.insertBefore)wrap.insertBefore(pa,wrap.firstChild);else pk.insertBefore(pa,pk.firstChild);
+    }
+    pa.style.display='none';
+    if(store.ar&&(pa.textContent||'')!==store.ar)pa.textContent=store.ar;
+    if(!store.ar&&pa.textContent&&!P('picked').classList.contains('hidden'))store.ar=pa.textContent;
+    var pe=P('pickedEn');
+    if(store.en&&pe&&(pe.textContent||'')!==store.en)pe.textContent=store.en;
+  }
+
+  /* بعد كل فلتر أسماء: رجّع الـspan */
+  var _sweep65=sweepRoot42;
+  sweepRoot42=function(){
+    try{_sweep65.apply(null,arguments);}catch(e){}
+    try{ensure();}catch(e){}
+  };
+
+  /* فتح الفورم: احفظ الاسم العربي/الإنجليزي للصنف الحالي */
+  var _itemForm65=itemForm;
+  itemForm=function(item,barcode){
+    store={ar:item?(item.name||''):'',en:item?(item.en||''):''};
+    var r=_itemForm65.apply(null,arguments);
+    try{ensure();}catch(e){}
+    return r;
+  };
+
+  /* اختيار دواء من الكتالوج: تأكد الـspan موجود قبل الهاندلر، واحفظ الاسم بعده */
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-act="pick-drug"],[data-act="picked-clear"]'):null;
+    if(!t)return;
+    try{ensure();}catch(_e){}
+    setTimeout(function(){
+      var pk=P('picked');
+      if(t.getAttribute('data-act')==='picked-clear'){store={ar:'',en:''};try{ensure();}catch(_e){}return;}
+      var pa=P('pickedAr'),pe=P('pickedEn');
+      if(pa)store.ar=pa.textContent||'';
+      if(pe)store.en=pe.textContent||'';
+      try{ensure();}catch(_e){}
+    },0);
+  },true);
+
+  /* الحفظ: ضمن وجود الاسم قبل قراءته */
+  var _saveItem65=saveItem;
+  saveItem=function(editId){
+    try{ensure();}catch(e){}
+    var pk=P('picked');
+    if(pk&&!pk.classList.contains('hidden')&&!P('pickedAr')&&store.ar){
+      var s=document.createElement('span');s.id='pickedAr';s.style.display='none';s.textContent=store.ar;
+      var wrap=wrapDiv();if(wrap&&wrap.insertBefore)wrap.insertBefore(s,wrap.firstChild);else pk.insertBefore(s,pk.firstChild);
+    }
+    return _saveItem65.apply(null,arguments);
+  };
+})();
 
 /* ==== _app3.js ==== */
 
