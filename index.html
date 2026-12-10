@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796878127";
+var __BUILD__="b1796878269";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -8071,7 +8071,7 @@ posBodyHtml=function(){
         var s=statusOf(it),has=s.qty>0;
         h+='<button class="resline posrow '+(has?'has':'zero')+'" data-act="pos-add" data-id="'+it.id+'">'+
           '<div class="nm"><b>'+esc(dispNm(it))+'</b>'+
-            '<span class="sub"><span class="bal">'+(has?('الرصيد '+unitsText(s.qty,it)):'الرصيد 0')+'</span></span>'+
+            '<span class="sub">'+stPill51(it)+' <span class="bal">'+(has?('الرصيد '+unitsText(s.qty,it)):'الرصيد 0')+'</span></span>'+
             '<span class="sub">'+packTxt51(it)+'</span>'+
             '<span class="sub">'+priceTxt51(it)+'</span>'+
             (codeOf(it)?'<span class="sub" style="direction:ltr;font-size:10.5px;text-align:start">'+esc(codeOf(it))+'</span>':'')+
@@ -8138,9 +8138,9 @@ function batchPickHtml51(it){
   var h='<div class="bpick"><div class="lbl">اختار تاريخ الدفعة</div>'+
     '<div class="lbl" style="font-weight:700;color:#5b6b86;margin-top:-3px">'+packTxt51(it)+' · '+priceTxt51(it)+'</div><div class="chips">';
   bs.forEach(function(b){
-    var d=daysToEnd(b.exp);
-    h+='<button data-act="pos-batch" data-id="'+it.id+'" data-b="'+b.id+'">'+esc(fmtMonth(b.exp))+
-      '<small>'+esc(unitsText(b.remaining,it))+(d<0?' · منتهي':'')+'</small></button>';
+    var d=daysToEnd(b.exp),cs=d<0?'color:#b91c1c;border-color:#f3c7c7;background:#fdeaea':(d<=90?'color:#b45309;border-color:#f3d9a8;background:#fdf3e2':'');
+    h+='<button data-act="pos-batch" data-id="'+it.id+'" data-b="'+b.id+'" style="'+cs+'">'+esc(fmtMonth(b.exp))+
+      '<small>'+esc(unitsText(b.remaining,it))+(d<0?' · منتهي':(d<=90?' · قرب ينتهي':''))+'</small></button>';
   });
   h+='</div></div>';
   return h;
@@ -8310,6 +8310,179 @@ function lp51clear(){if(lp51){clearTimeout(lp51);lp51=null;}}
 document.addEventListener('pointerup',lp51clear,true);
 document.addEventListener('pointercancel',lp51clear,true);
 document.addEventListener('pointermove',lp51clear,true);
+
+/* ==== _app52.js ==== */
+/* ================= أربع حالات للمخزون: متاح / قرب ينتهي / منتهي / خلص (build 52) ================= */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=
+    '.sp{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:900;border:1px solid #dbe2ec;background:#eef1f6;color:#5b6b86}'+
+    '.sp svg{width:11px;height:11px;flex:0 0 auto}'+
+    '.sp.ok{background:#e7f7ee;color:#15803d;border-color:#bfe8d0}'+
+    '.sp.soon{background:#fdf3e2;color:#b45309;border-color:#f3d9a8}'+
+    '.sp.exp{background:#fdeaea;color:#b91c1c;border-color:#f3c7c7}'+
+    '.sp.out{background:#eef1f6;color:#5b6b86;border-color:#dbe2ec}'+
+    '.chips{flex-wrap:wrap!important}';
+  document.head.appendChild(st);
+})();
+
+var SP_IC={
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>',
+  soon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>',
+  exp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 9v5"/><path d="M12 17.4v.1"/></svg>',
+  out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/></svg>'
+};
+
+function st51(it){
+  var s=statusOf(it);
+  if(s.expired)return {k:'exp',t:'منتهي'};
+  if(s.out)return {k:'out',t:'خلص من المخزون'};
+  if(s.soon){
+    var d=daysToEnd(s.exp),m=Math.round(d/30);
+    return {k:'soon',t:'قرب ينتهي · '+(m<=0?'أقل من شهر':m+' شهور')};
+  }
+  return {k:'ok',t:'متاح'};
+}
+function stPill51(it){
+  var s=st51(it);
+  return '<span class="sp '+s.k+'">'+SP_IC[s.k]+s.t+'</span>';
+}
+function batchPill51(b){
+  if(daysToEnd(b.exp)<0)return '<span class="sp exp">'+SP_IC.exp+'منتهي</span>';
+  if(b.remaining<=0)return '<span class="sp out">'+SP_IC.out+'خلص من المخزون</span>';
+  if(daysToEnd(b.exp)<=90)return '<span class="sp soon">'+SP_IC.soon+'قرب ينتهي</span>';
+  return '<span class="sp ok">'+SP_IC.ok+'متاح</span>';
+}
+
+/* ---- stock screen: four states only ---- */
+viewStock=function(){
+  var f=ui.stockFilter||'all';
+  var list=db.items.slice();
+  function isOk(it){var s=statusOf(it);return !s.expired&&!s.out&&!s.soon;}
+  if(f==='ok')list=list.filter(isOk);
+  else if(f==='out')list=list.filter(function(it){return statusOf(it).out;});
+  else if(f==='soon')list=list.filter(function(it){var s=statusOf(it);return !s.expired&&s.soon;});
+  else if(f==='expired')list=list.filter(function(it){return statusOf(it).expired;});
+  else if(f==='low'){f='ok';ui.stockFilter='ok';list=list.filter(isOk);}
+  list.sort(function(a,b){
+    var ra=rank(a),rb=rank(b);
+    if(ra!==rb)return ra-rb;
+    return String(a.name).localeCompare(String(b.name),'ar');
+  });
+  var c={ok:0,soon:0,exp:0,out:0};
+  db.items.forEach(function(it){c[st51(it).k]++;});
+
+  var h='<div class="stats" style="margin-top:12px">'+
+    '<div class="stat"><b>'+db.items.length+'</b><span>صنف</span></div>'+
+    '<div class="stat"><b>'+c.ok+'</b><span>متاح</span></div>'+
+    '<div class="stat"><b>'+c.soon+'</b><span>قرب ينتهي</span></div>'+
+    '<div class="stat"><b>'+c.exp+'</b><span>منتهي</span></div>'+
+  '</div>';
+  h+='<div class="chips">'+
+    chip('all','الكل',f)+chip('ok','متاح',f)+chip('soon','قرب ينتهي',f)+chip('expired','منتهي',f)+chip('out','خلص من المخزون',f)+
+  '</div>';
+  h+='<button class="btn primary wide" data-act="item-new" style="margin:0 0 8px">+ صنف جديد</button>'+
+     '<button class="btn ghost wide" data-act="count-open" style="margin:0 0 12px">جرد الأصناف</button>';
+  if(!list.length){
+    h+='<div class="empty"><div class="ic">'+IC.box+'</div><h3>مفيش أصناف هنا</h3><p>جرّب فلتر تاني أو ضيف صنف جديد.</p></div>';
+    return h;
+  }
+  list.forEach(function(it){
+    var s=statusOf(it),k=st51(it).k,mg=marginOf(it);
+    var cls=k==='exp'?'expired':(k==='out'?'out':(k==='soon'?'expiring':''));
+    h+='<article class="item '+cls+'">'+
+      '<div class="row"><div class="nm" style="flex:1"><b>'+esc(it.name)+'</b>'+
+      (it.en?'<span class="en">'+esc(it.en)+'</span>':'')+'</div>'+
+      '<div style="text-align:end"><b style="font-size:13.5px">الرصيد: '+unitsText(s.qty,it)+'</b>'+
+      '<div class="small muted">'+balEqText(s.qty,it)+'</div>'+
+      '<div class="small muted">'+money(priceFor(it,'box'))+' ج.م / علبة</div></div></div>'+
+      '<div class="meta">'+
+        stPill51(it)+
+        (s.exp?'<span class="pill none">صلاحية '+fmtMonth(s.exp)+'</span>':'')+
+        (mg===null?'':'<span class="pill '+(mg<db.settings.minMargin?'soon':'ok')+'">ربح '+pct(mg)+'%</span>')+
+        (it.bc?'<span class="pill none" style="direction:ltr">'+esc(it.bc)+'</span>':'')+
+        '<div class="acts"><button data-act="item-edit" data-id="'+it.id+'">تعديل</button>'+
+        '<button data-act="item-batches" data-id="'+it.id+'">دفعات</button>'+
+        '<button data-act="item-moves" data-id="'+it.id+'">كارت</button>'+
+        '<button class="del" data-act="item-del" data-id="'+it.id+'">حذف</button></div>'+
+      '</div></article>';
+  });
+  return h;
+};
+
+/* ---- items tab: same four states ---- */
+itemRow41=function(it){
+  var st=statusOf(it),mg=marginOf(it),k=st51(it).k;
+  return '<article class="item '+(k==='exp'?'expired':(k==='out'?'out':(k==='soon'?'expiring':'')))+'">'+
+    '<div class="row"><div class="nm" style="flex:1"><b>'+esc(it.name)+'</b>'+
+    (it.en?'<span class="en">'+esc(it.en)+'</span>':'')+'</div>'+
+    '<div style="text-align:end"><b style="font-size:13.5px">'+unitsText(st.qty,it)+'</b>'+
+    '<div class="small muted">'+money(priceFor(it,'box'))+' ج.م / علبة</div></div></div>'+
+    '<div class="meta">'+
+      stPill51(it)+
+      (it.code?'<span class="pill none" style="direction:ltr">'+esc(it.code)+'</span>':'')+
+      (mg===null?'':'<span class="pill '+(mg<db.settings.minMargin?'soon':'ok')+'">ربح '+pct(mg)+'%</span>')+
+      '<div class="acts"><button data-act="item-edit" data-id="'+it.id+'">تعديل</button>'+
+      '<button data-act="item-batches" data-id="'+it.id+'">دفعات</button>'+
+      '<button data-act="item-moves" data-id="'+it.id+'">كارت</button>'+
+      '<button class="del" data-act="item-del" data-id="'+it.id+'">حذف</button></div>'+
+    '</div></article>';
+};
+
+var _itemsFiltered51=itemsFiltered41;
+itemsFiltered41=function(){
+  var q=(ui.itemsQ||'').trim(),nq=norm(q),f=ui.itemsFilter||'all';
+  return db.items.filter(function(it){
+    if(nq&&!(norm(it.name).indexOf(nq)>-1||norm(it.en||'').indexOf(nq)>-1||String(it.code||'').toLowerCase().indexOf(q.toLowerCase())>-1||(it.bc||'').indexOf(q)>-1))return false;
+    var s=statusOf(it),k=st51(it).k;
+    if(f==='ok')return k==='ok';
+    if(f==='out')return k==='out';
+    if(f==='soon')return k==='soon';
+    if(f==='expired')return k==='exp';
+    if(f==='low'||f==='expmonth')return k==='ok';
+    return true;
+  });
+};
+
+/* rewrite the items-tab filter chips + stats to the four states */
+var _render52=render;
+render=function(){
+  var r=_render52.apply(null,arguments);
+  if(route!=='items')return r;
+  var v=$('view');if(!v)return r;
+  var chips=v.querySelector('.chips');
+  if(chips&&!chips.getAttribute('data-sp51')){
+    var f=ui.itemsFilter||'all';
+    if(f==='low'||f==='expmonth'){f='ok';ui.itemsFilter='ok';}
+    chips.setAttribute('data-sp51','1');
+    chips.innerHTML=[['all','الكل'],['ok','متاح'],['soon','قرب ينتهي'],['expired','منتهي'],['out','خلص من المخزون']].map(function(p){
+      return '<button class="chip '+(f===p[0]?'on':'')+'" data-act="items-filter" data-v="'+p[0]+'">'+p[1]+'</button>';
+    }).join('');
+  }
+  var stats=v.querySelectorAll('.stats .stat');
+  if(stats.length>=4&&!v.querySelector('[data-sp52]')){
+    var outN=db.items.filter(function(it){return st51(it).k==='out';}).length;
+    stats[3].setAttribute('data-sp52','1');
+    stats[3].innerHTML='<b>'+outN+'</b><span>خلص من المخزون</span>';
+  }
+  return r;
+};
+
+/* ---- batch chooser: same four states ---- */
+batchesSheet=function(id){
+  var it=itemById(id);if(!it)return;
+  var bs=allBatches(id).slice().sort(byArrival);
+  var h='<div class="card"><div class="row"><span class="muted">المتاح دلوقتي</span><span class="spacer"></span>'+
+    '<b style="font-size:16px">'+unitsText(qtyOf(id),it)+'</b></div>'+
+    '<div class="row" style="margin-top:6px">'+stPill51(it)+'</div></div>';
+  if(!bs.length)h+='<p class="small muted">مفيش دفعات مسجلة للصنف ده.</p>';
+  bs.forEach(function(b){
+    h+='<div class="resline"><div class="nm"><b>'+b.qty+' وحدة → متبقي '+b.remaining+'</b>'+
+      '<span class="small muted">استلام '+fmtDate(b.at)+' · صلاحية '+fmtMonth(b.exp)+(b.cost?' · شراء '+money(b.cost):'')+'</span></div>'+
+      batchPill51(b)+'</div>';
+  });
+  openSheet('دفعات '+it.name,h);
+};
 
 /* ==== _app3.js ==== */
 
