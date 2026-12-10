@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796883887";
+var __BUILD__="b1796884895";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -10603,6 +10603,908 @@ document.addEventListener('click',function(e){
     return;
   }
 },false);
+
+/* ==== _app69.js ==== */
+/* ================= نسخ احتياطي تلقائي (build 69) ================= */
+var BK69={db:null,ready:null,MAX:7,everyMs:6*60*60*1000,saves:0};
+
+function bkOpen69(){
+  if(BK69.ready)return BK69.ready;
+  BK69.ready=new Promise(function(res){
+    try{
+      if(!window.indexedDB)return res(null);
+      var r=indexedDB.open('aqr-backups',1);
+      r.onupgradeneeded=function(){
+        var d=r.result;
+        if(!d.objectStoreNames.contains('snaps'))d.createObjectStore('snaps',{keyPath:'id'});
+        if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv',{keyPath:'k'});
+      };
+      r.onsuccess=function(){BK69.db=r.result;res(r.result);};
+      r.onerror=function(){res(null);};
+      r.onblocked=function(){res(null);};
+    }catch(e){res(null);}
+  });
+  return BK69.ready;
+}
+function bkPut69(rec){
+  return bkOpen69().then(function(){
+    return new Promise(function(res){
+      if(!BK69.db)return res(false);
+      try{
+        var t=BK69.db.transaction('snaps','readwrite');
+        t.objectStore('snaps').put(rec);
+        t.oncomplete=function(){res(true);};
+        t.onerror=function(){res(false);};
+      }catch(e){res(false);}
+    });
+  });
+}
+function bkList69(){
+  return bkOpen69().then(function(){
+    return new Promise(function(res){
+      if(!BK69.db)return res([]);
+      try{
+        var t=BK69.db.transaction('snaps','readonly');
+        var q=t.objectStore('snaps').getAll();
+        q.onsuccess=function(){
+          var l=(q.result||[]).map(function(r){return {id:r.id,at:r.at,reason:r.reason,size:r.size};});
+          l.sort(function(a,b){return a.at<b.at?1:-1;});
+          res(l);
+        };
+        q.onerror=function(){res([]);};
+      }catch(e){res([]);}
+    });
+  });
+}
+function bkGet69(id){
+  return bkOpen69().then(function(){
+    return new Promise(function(res){
+      if(!BK69.db)return res(null);
+      try{
+        var t=BK69.db.transaction('snaps','readonly');
+        var q=t.objectStore('snaps').get(id);
+        q.onsuccess=function(){res(q.result||null);};
+        q.onerror=function(){res(null);};
+      }catch(e){res(null);}
+    });
+  });
+}
+function bkDel69(id){
+  return bkOpen69().then(function(){
+    return new Promise(function(res){
+      if(!BK69.db)return res(false);
+      try{
+        var t=BK69.db.transaction('snaps','readwrite');
+        t.objectStore('snaps').delete(id);
+        t.oncomplete=function(){res(true);};
+        t.onerror=function(){res(false);};
+      }catch(e){res(false);}
+    });
+  });
+}
+function bkRotate69(){
+  return bkList69().then(function(l){
+    var extra=l.slice(BK69.MAX);
+    if(!extra.length)return 0;
+    return Promise.all(extra.map(function(r){return bkDel69(r.id);})).then(function(){return extra.length;});
+  });
+}
+function bkSize69(str){
+  try{return new Blob([str]).size;}catch(e){return str.length;}
+}
+function bkSnap69(reason){
+  var copy=null,str='';
+  try{copy=JSON.parse(JSON.stringify(db));str=JSON.stringify(copy);}catch(e){return Promise.resolve(null);}
+  var rec={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    at:new Date().toISOString(),reason:reason||'تلقائي',size:bkSize69(str),data:copy};
+  return bkPut69(rec).then(function(ok){
+    if(!ok)return null;
+    db.meta=db.meta||{};
+    db.meta.autoBkAt=rec.at;
+    db.meta.autoBkReason=rec.reason;
+    var _s=save;save();          /* mark the auto-backup time in the live db */
+    return bkRotate69().then(function(){return rec;});
+  });
+}
+var bkAuto69Busy=null;
+function bkAuto69(){
+  if(bkAuto69Busy)return bkAuto69Busy;
+  var m=db.meta||{};
+  var last=m.autoBkAt?new Date(m.autoBkAt).getTime():0;
+  var day=String(m.autoBkAt||'').slice(0,10)!==todayISO();
+  var stale=(Date.now()-last)>BK69.everyMs;
+  if(!day&&!(stale&&BK69.saves>0))return Promise.resolve(null);
+  bkAuto69Busy=bkSnap69('تلقائي').then(function(r){bkAuto69Busy=null;return r;});
+  return bkAuto69Busy;
+}
+function bkBytes69(){
+  return bkList69().then(function(l){
+    var t=0;l.forEach(function(r){t+=Number(r.size)||0;});
+    return {count:l.length,bytes:t,list:l};
+  });
+}
+function kb69(n){
+  n=Number(n)||0;
+  if(n<1024)return n+' بايت';
+  if(n<1024*1024)return (Math.round(n/1024*10)/10)+' كيلو';
+  return (Math.round(n/1024/1024*10)/10)+' ميجا';
+}
+function bkDays69(iso){
+  if(!iso)return null;
+  var d=(Date.now()-new Date(iso).getTime())/86400000;
+  return Math.floor(d);
+}
+function bkMarkExport69(){
+  db.meta=db.meta||{};
+  db.meta.lastBackup=new Date().toISOString();
+  db.meta.lastExportAt=db.meta.lastBackup;
+  save();
+  render();
+}
+
+/* ---- share sheet (phone) or download ---- */
+function bkShare69(){
+  var name='aqrabadhin-backup-'+todayISO()+'.json';
+  var text=JSON.stringify(db);
+  var file=null;
+  try{file=new File([text],name,{type:'application/json'});}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'نسخة احتياطية — أقرباذين'}).then(function(){
+      bkMarkExport69();
+      if(typeof audit==='function')audit('نسخة احتياطية','مشاركة ملف النسخة');
+      toast('اتعملت النسخة — شاركها على درايف أو واتساب');
+    }).catch(function(){});
+    return;
+  }
+  downloadFile(name,text);
+  bkMarkExport69();
+  if(typeof audit==='function')audit('نسخة احتياطية','تنزيل ملف النسخة');
+  toast('اتنزلت النسخة الاحتياطية');
+}
+
+/* ---- banner: a day (or more) without an off-device backup ---- */
+function bkPaint69(){
+  var v=$('view');if(!v)return;
+  var old=$('bkBar69');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  if(typeof LOCK70!=='undefined'&&LOCK70.locked)return;
+  var m=db.meta||{};
+  var days=bkDays69(m.lastBackup);
+  var expDays=bkDays69(m.lastExportAt);
+  if(days!==null&&days<1)return;
+  var txt=days===null?'مفيش نسخة احتياطية على جهازك لسه — البيانات على الموبايل ده بس.':
+    ('عدّى '+days+' يوم من غير نسخة احتياطية بره الموبايل.');
+  var sub=(expDays===null||expDays>=7)?'والمفروض نسخة كاملة على ملف مرة في الأسبوع.':'';
+  var d=document.createElement('div');
+  d.id='bkBar69';
+  d.style.cssText='margin:10px 0 0;padding:10px 12px;border-radius:16px;background:#fff6e5;border:1px solid #f0d9a8;display:flex;gap:10px;align-items:center';
+  d.innerHTML='<div style="flex:1;min-width:0"><b style="font-size:13px;color:#a16207">نسخة احتياطية</b>'+
+    '<div class="small" style="color:#8a5a06;margin-top:2px">'+esc(txt)+(sub?' '+esc(sub):'')+'</div></div>'+
+    '<button class="btn primary" data-act="bk-share" style="padding:8px 12px;font-size:12.5px;white-space:nowrap">اعمل نسخة</button>';
+  v.insertBefore(d,v.firstChild);
+}
+var _render69=render;
+render=function(){
+  _render69.apply(null,arguments);
+  bkPaint69();
+};
+var _save69=save;
+save=function(){
+  BK69.saves++;
+  return _save69.apply(null,arguments);
+};
+
+/* ---- backup sheet: status + snapshots + weekly export ---- */
+var _bkSheet69=bkSheet;
+bkSheet=function(){
+  _bkSheet69.apply(null,arguments);
+  var sc=$('sheetCard');if(!sc)return;
+  var m=db.meta||{};
+  var top=document.createElement('div');
+  top.className='card';
+  top.innerHTML='<h3 style="margin:0 0 6px;font-size:15px">النسخ التلقائي</h3>'+
+    '<div class="small" style="line-height:1.9">'+
+    'آخر نسخة بره الموبايل: <b>'+esc(bkDays69(m.lastBackup)===null?'لسه مفيش':lastBackupText())+'</b><br>'+
+    'آخر نسخة تلقائية على الجهاز: <b id="bkAuto69">…</b><br>'+
+    'المساحة اللي واخدها النسخ: <b id="bkBytes69">…</b>'+
+    '</div>'+
+    '<button class="btn primary wide" data-act="bk-share" style="margin-top:10px">نسخة على ملف (درايف/واتساب)</button>'+
+    '<p class="small muted" style="margin:8px 0 0">بيتخزن على الموبايل آخر ٧ نسخ تلقائية بس، والأقدم بيتشال لوحده عشان المساحة تفضل ثابتة. النسخة الأسبوعية بتنزل ملف تقدر تحفظه أو تشاركه.</p>';
+  var head=sc.querySelector('.sheet-head');
+  sc.insertBefore(top,head?head.nextSibling:sc.firstChild);
+  var snaps=document.createElement('div');
+  snaps.className='card';
+  snaps.innerHTML='<h3 style="margin:0 0 6px;font-size:15px">نسخ الجهاز (٧)</h3><div id="bkSnaps69"><p class="small muted">بنقرأ النسخ…</p></div>';
+  sc.appendChild(snaps);
+  bkFill69();
+};
+function bkFill69(){
+  bkBytes69().then(function(r){
+    var a=$('bkAuto69');
+    if(a){
+      var l=r.list[0];
+      a.textContent=l?(fmtDate(String(l.at).slice(0,10))+' — '+fmtTime(l.at)+' ('+l.reason+')'):'لسه مفيش';
+    }
+    var b=$('bkBytes69');
+    if(b)b.textContent=r.count?kb69(r.bytes)+' · '+r.count+' من '+BK69.MAX:'صفر';
+    var box=$('bkSnaps69');
+    if(!box)return;
+    if(!r.list.length){box.innerHTML='<p class="small muted">لسه مفيش نسخ تلقائية — أول نسخة بتتعمل لوحدها أول ما تفتح البرنامج.</p>';return;}
+    box.innerHTML=r.list.map(function(s){
+      return '<div class="resline" style="width:100%"><div class="nm">'+
+        '<b>'+esc(fmtDate(String(s.at).slice(0,10))+' '+fmtTime(s.at))+'</b>'+
+        '<span class="small muted">'+esc(s.reason||'')+' · '+kb69(s.size)+'</span></div>'+
+        '<div class="acts">'+
+        '<button data-act="bk-snap-get" data-id="'+esc(s.id)+'">تنزيل</button>'+
+        '<button data-act="bk-snap-restore" data-id="'+esc(s.id)+'">استرجاع</button>'+
+        '</div></div>';
+    }).join('');
+  });
+}
+function bkSnapDownload69(id){
+  bkGet69(id).then(function(rec){
+    if(!rec){toast('النسخة مش موجودة');return;}
+    downloadFile('aqrabadhin-snap-'+String(rec.at).slice(0,10)+'.json',JSON.stringify(rec.data));
+    toast('اتنزلت النسخة');
+  });
+}
+function bkRestoreSheet69(id){
+  bkGet69(id).then(function(rec){
+    if(!rec){toast('النسخة مش موجودة');return;}
+    var d=rec.data||{};
+    var h='<div class="card"><p class="small">النسخة دي من <b>'+esc(fmtDate(String(rec.at).slice(0,10))+' '+fmtTime(rec.at))+'</b> وفيها <b>'+((d.items||[]).length)+'</b> صنف و <b>'+((d.sales||[]).length)+'</b> فاتورة.</p>'+
+      '<p class="small" style="color:#b91c1c;margin-top:8px">الاسترجاع هيمسح البيانات الحالية ويحط مكانها اللي في النسخة. هعمل نسخة أمان من الوضع الحالي الأول، فتقدر ترجع فيه تاني. المستخدمين والصلاحيات الحالية بتفضل زي ما هي.</p>'+
+      '<button class="btn primary wide" data-act="bk-restore-ok" data-id="'+esc(rec.id)+'" style="margin-top:10px">استرجاع النسخة دي</button>'+
+      '<button class="btn ghost wide" data-act="bk-open" style="margin-top:8px">إلغاء</button></div>';
+    openSheet('استرجاع نسخة',h);
+  });
+}
+function bkRestore69(id){
+  bkGet69(id).then(function(rec){
+    if(!rec){toast('النسخة مش موجودة');return;}
+    bkSnap69('قبل الاسترجاع').then(function(){
+      var d=rec.data;
+      ['items','batches','sales','purchases','suppliers','customers','payments','cash','shifts'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[];});
+      if(!d.settings)d.settings={minMargin:15,pharmacy:'',address:'',phone:''};
+      if(!d.seq)d.seq={sale:1,pur:1};
+      if(!d.draft)d.draft=[];
+      var keepUsers=db.users,keepCur=db.currentUserId;
+      db=d;
+      /* never lock the owner out: users/permissions stay as they are now */
+      if(!Array.isArray(db.users)||!db.users.length){db.users=keepUsers||[];db.currentUserId=keepCur||null;}
+      db.meta=db.meta||{};
+      db.meta.restoredAt=new Date().toISOString();
+      db.meta.autoBkAt=db.meta.autoBkAt||String(rec.at);
+      save();closeSheet();render();
+      if(typeof audit==='function')audit('استرجاع نسخة','نسخة '+String(rec.at).slice(0,16));
+      toast('رجعت البيانات من نسخة '+fmtDate(String(rec.at).slice(0,10)));
+    });
+  });
+}
+
+/* ---- events ---- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act'),id=el.getAttribute('data-id');
+  if(a==='bk-share'){e.preventDefault();bkShare69();return;}
+  if(a==='bk-snap-get'){bkSnapDownload69(id);return;}
+  if(a==='bk-snap-restore'){bkRestoreSheet69(id);return;}
+  if(a==='bk-restore-ok'){bkRestore69(id);return;}
+});
+/* safety snapshot before anything destructive */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(a==='wipe-confirm')bkSnap69('قبل المسح');
+  if(a==='bk-import-confirm')bkSnap69('قبل الاستيراد');
+},true);
+/* keep it fresh while the app stays open */
+setInterval(function(){bkAuto69();},30*60*1000);
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden')bkAuto69();
+});
+window.addEventListener('load',function(){
+  bkOpen69().then(function(){
+    bkAuto69().then(function(rec){if(rec)bkPaint69();});
+  });
+});
+bkOpen69().then(function(){bkAuto69();});
+window.__bk69={snap:bkSnap69,list:bkList69,auto:bkAuto69,restore:bkRestore69,bytes:bkBytes69,get:bkGet69,
+  meta:function(){return db.meta;},db:function(){return db;},sheet:function(){bkSheet();}};
+
+/* ==== _app70.js ==== */
+/* ================= قفل + صلاحيات فعلية + سجل (build 70) ================= */
+var LOCK70={locked:false,sel:null,attempts:0,until:0,timer:null,idleMs:15*60*1000};
+
+var ROUTE70={pos:['sale'],stock:['stockedit','purchase','price'],items:['stockedit','price','purchase'],
+  purchases:['purchase'],customers:['sale','returns'],accounts:['cashbox','users','profit']};
+var ROUTE_ORDER70=['pos','customers','accounts','stock','items','purchases'];
+function segOk70(v){
+  if(v==='cash')return can('cashbox');
+  if(v==='staff')return can('users');
+  if(v==='profit'||v==='reports')return can('profit');
+  return true;
+}
+
+function routeOk70(r){
+  var ps=ROUTE70[r];
+  if(!ps||!ps.length)return true;
+  for(var i=0;i<ps.length;i++)if(can(ps[i]))return true;
+  return false;
+}
+function firstRoute70(){
+  for(var i=0;i<ROUTE_ORDER70.length;i++)if(routeOk70(ROUTE_ORDER70[i]))return ROUTE_ORDER70[i];
+  return 'pos';
+}
+function applyNav70(){
+  var tabs=document.querySelectorAll('nav.tabs button[data-tab]');
+  for(var i=0;i<tabs.length;i++){
+    var r=tabs[i].getAttribute('data-tab');
+    tabs[i].style.display=routeOk70(r)?'':'none';
+  }
+  var ret=document.querySelector('header [data-act="ret-home"]');
+  if(ret)ret.style.display=can('returns')?'':'none';
+  var set=document.querySelector('header [data-act="settings"]');
+  if(set)set.style.display=can('settings')?'':'none';
+  paintWho70();
+}
+function paintWho70(){
+  var u=currentUser();
+  var brand=document.querySelector('header .brand');
+  if(!brand)return;
+  var el=document.getElementById('who70');
+  if(!u){if(el)el.style.display='none';return;}
+  if(!el){
+    el=document.createElement('button');
+    el.id='who70';
+    el.className='hbtn';
+    el.setAttribute('data-act','who70');
+    var set=brand.querySelector('[data-act="settings"]');
+    if(set&&set.parentNode)set.parentNode.insertBefore(el,set);else brand.appendChild(el);
+  }
+  el.style.display='';
+  el.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.5 3.1-5.9 7-5.9s7 2.4 7 5.9"/></svg>'+
+    '<span>'+esc(String(u.name||'').split(' ')[0])+'</span>';
+}
+function whoSheet70(){
+  var u=currentUser();
+  var h='<div class="card"><div class="row" style="margin:0"><div class="nm"><b>'+esc(u?u.name:'بدون مستخدم')+'</b>'+
+    '<span class="small muted">'+(u?esc(roleOf(u).t):'')+'</span></div></div></div>';
+  h+='<button class="btn primary wide" data-act="lock-now" style="margin-bottom:10px">قفل الشاشة</button>';
+  if(can('users'))h+='<button class="btn ghost wide" data-act="users-open" style="margin-bottom:10px">المستخدمين والصلاحيات</button>';
+  h+='<button class="btn ghost wide" data-act="user-out" style="color:#b91c1c;border-color:#f3c7c7;margin-bottom:20px">خروج وتسجيل مستخدم تاني</button>';
+  openSheet('المستخدم الحالي',h);
+}
+
+/* ---------- lock screen ---------- */
+function lockCss70(){
+  if(document.getElementById('lockCss70'))return;
+  var s=document.createElement('style');
+  s.id='lockCss70';
+  s.textContent='#lock70{position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#17307f,#1e40af 60%,#2563eb);'+
+    'display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}'+
+    '#lock70 .lcard{width:100%;max-width:390px;background:#fff;border-radius:26px;padding:20px 18px 18px;box-shadow:0 24px 60px rgba(6,20,60,.35)}'+
+    '#lock70 .lhead{display:flex;align-items:center;gap:10px;margin-bottom:4px}'+
+    '#lock70 .lhead svg{width:34px;height:34px;stroke:#1e40af;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'+
+    '#lock70 h2{margin:0;font-size:19px;color:#0f1f4b}'+
+    '#lock70 .lsub{font-size:12.5px;color:#64748b;margin:2px 0 14px}'+
+    '#lock70 .lusers{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}'+
+    '#lock70 .lu{border:1px solid #dbe3f0;background:#f8fafc;border-radius:14px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;color:#334155}'+
+    '#lock70 .lu.on{background:#1e40af;border-color:#1e40af;color:#fff}'+
+    '#lock70 .lu small{display:block;font-weight:400;font-size:10.5px;opacity:.75}'+
+    '#lock70 input{width:100%;box-sizing:border-box;border:1px solid #dbe3f0;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;text-align:center;letter-spacing:6px}'+
+    '#lock70 input.txt{letter-spacing:0;text-align:start}'+
+    '#lock70 input::placeholder{letter-spacing:normal;font-size:14px;color:#94a3b8}'+
+    '#lock70 .lbtn{width:100%;margin-top:10px;border:0;border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:800;background:#1e40af;color:#fff}'+
+    '#lock70 .lbtn.ghost{background:#fff;color:#1e40af;border:1px solid #cfd9ec}'+
+    '#lock70 .lerr{color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:8px;text-align:center}'+
+    '#lock70 .lsw{background:none;border:0;color:#1e40af;font:inherit;font-size:12.5px;font-weight:700;margin-top:6px;width:100%;padding:6px}'+
+    '#lock70 label{display:block;font-size:12px;font-weight:700;color:#475569;margin:10px 0 4px}';
+  document.head.appendChild(s);
+}
+function lockHtml70(){
+  var users=userList();
+  var head='<div class="lhead"><svg viewBox="0 0 24 24"><path d="M4.6 11h14.8c0 4.4-3.3 6.9-7.4 6.9S4.6 15.4 4.6 11z"/><path d="M12 17.9v2.5"/><path d="M8.9 20.4h6.2"/><path d="M15.1 19.6c-2.6 0-4.2.6-4.2 1.4s1.6 1.4 4.2 1.4"/><path d="M15.1 19.6c1.9 0 3-1.4 3-3.4 0-2.6-1.9-4.6-4.8-4.6-2.4 0-4.1 1.3-4.5 3.2"/></svg>'+
+    '<h2>أقرباذين</h2></div>';
+  if(!users.length){
+    return '<div class="lcard">'+head+
+      '<div class="lsub">قبل ما تبدأ، اعمل مستخدم المالك و PIN. من بعده أي حد يفتح البرنامج لازم يكتب الـPIN بتاعه.</div>'+
+      '<label for="suName">اسم المالك</label><input class="txt" id="suName" placeholder="مثال: عمر">'+
+      '<label for="suPin">PIN (٤ أرقام)</label><input id="suPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">'+
+      '<label for="suPin2">تأكيد الـPIN</label><input id="suPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">'+
+      '<div class="lerr" id="lockErr70"></div>'+
+      '<button class="lbtn" data-act="setup70-save">ابدأ</button>'+
+      '<div class="lsub" style="margin:10px 0 0;text-align:center">الـPIN بيتخزن مشفّر على الجهاز — مفيش حد يقدر يقراه.</div>'+
+      '</div>';
+  }
+  var sel=LOCK70.sel;
+  if(!sel){
+    var last=db.meta&&db.meta.lastUserId;
+    for(var i=0;i<users.length;i++)if(users[i].id===last)sel=last;
+    if(!sel)sel=users[0].id;
+    LOCK70.sel=sel;
+  }
+  var chips=users.map(function(u){
+    return '<button class="lu '+(u.id===sel?'on':'')+'" data-act="lock-pick70" data-id="'+u.id+'">'+esc(u.name)+'<small>'+esc(roleOf(u).t)+'</small></button>';
+  }).join('');
+  return '<div class="lcard">'+head+
+    '<div class="lsub">اختار المستخدم واكتب الـPIN بتاعه.</div>'+
+    '<div class="lusers">'+chips+'</div>'+
+    '<input id="lockPin70" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="PIN">'+
+    '<div class="lerr" id="lockErr70"></div>'+
+    '<button class="lbtn" data-act="lock-enter70">دخول</button>'+
+    '<button class="lsw" data-act="lock-pass70">الدخول بكلمة السر بدل الـPIN</button>'+
+    '</div>';
+}
+function lockShow70(){
+  lockCss70();
+  try{if(document.body.classList.contains('sheet-open'))closeSheet();}catch(e){}
+  var el=document.getElementById('lock70');
+  if(!el){
+    el=document.createElement('div');
+    el.id='lock70';
+    document.body.appendChild(el);
+  }
+  el.innerHTML=lockHtml70();
+  el.style.display='flex';
+  document.body.style.overflow='hidden';
+  LOCK70.locked=true;
+  setTimeout(function(){var i=document.getElementById('lockPin70')||document.getElementById('suName');if(i)i.focus();},80);
+}
+function lockHide70(){
+  var el=document.getElementById('lock70');
+  if(el)el.style.display='none';
+  LOCK70.locked=false;
+  document.body.style.overflow='';
+}
+function lockErr70(t){
+  var e=document.getElementById('lockErr70');
+  if(e)e.textContent=t||'';
+}
+function lockEnter70(u){
+  db.currentUserId=u.id;
+  db.meta=db.meta||{};
+  db.meta.lastUserId=u.id;
+  db.meta.lastLoginAt=new Date().toISOString();
+  save();
+  if(typeof audit==='function')audit('دخول',u.name+' — '+roleOf(u).t);
+  LOCK70.sel=u.id;LOCK70.attempts=0;
+  lockHide70();
+  applyNav70();
+  if(!routeOk70(route))route=firstRoute70();
+  render();
+  idleReset70();
+  toast('أهلاً '+u.name);
+}
+function lockTry70(){
+  var users=userList(),u=null;
+  for(var i=0;i<users.length;i++)if(users[i].id===LOCK70.sel)u=users[i];
+  if(!u){lockErr70('اختار المستخدم');return;}
+  if(Date.now()<LOCK70.until){lockErr70('استنى شوية وحاول تاني');return;}
+  var v=(($('lockPin70')||{}).value||'').trim();
+  if(!v){lockErr70('اكتب الـPIN');return;}
+  var okPin=u.pinHash&&hashPass(v,u.salt)===u.pinHash;
+  var okPass=u.passHash&&hashPass(v,u.salt)===u.passHash;
+  if(!okPin&&!okPass){
+    LOCK70.attempts++;
+    if(LOCK70.attempts>=5){LOCK70.until=Date.now()+30000;LOCK70.attempts=0;lockErr70('غلط ٥ مرات — استنى ٣٠ ثانية');}
+    else lockErr70('الـPIN غلط ('+(5-LOCK70.attempts)+' محاولات فاضلة)');
+    if(typeof audit==='function')audit('محاولة دخول فاشلة',u.name);
+    return;
+  }
+  lockEnter70(u);
+}
+function lockSetupSave70(){
+  var name=(($('suName')||{}).value||'').trim();
+  var p1=(($('suPin')||{}).value||'').trim();
+  var p2=(($('suPin2')||{}).value||'').trim();
+  if(!name){lockErr70('اكتب الاسم');return;}
+  if(!/^\d{4,8}$/.test(p1)){lockErr70('PIN من ٤ لـ٨ أرقام');return;}
+  if(p1!==p2){lockErr70('التأكيد مش مطابق');return;}
+  var salt=uid();
+  var u={id:uid(),name:name,username:'',role:'owner',perms:{},maxDisc:100,salt:salt,
+    passHash:'',pinHash:hashPass(p1,salt),at:todayISO()};
+  userList().push(u);
+  save();
+  if(window.__bk69)__bk69.snap('بعد إنشاء المالك');
+  if(typeof audit==='function')audit('مستخدم جديد',name+' — مالك');
+  lockEnter70(u);
+}
+function idleReset70(){
+  clearTimeout(LOCK70.timer);
+  if(!userList().length)return;
+  LOCK70.timer=setTimeout(function(){
+    if(!currentUser())return;
+    if(typeof audit==='function')audit('قفل تلقائي','الشاشة اتقفلت بعد '+Math.round(LOCK70.idleMs/60000)+' دقيقة');
+    lockShow70();
+  },LOCK70.idleMs);
+}
+['pointerdown','keydown','touchstart','wheel'].forEach(function(ev){
+  document.addEventListener(ev,function(){if(!LOCK70.locked)idleReset70();},true);
+});
+
+/* ---------- render + nav guard ---------- */
+var _render70=render;
+render=function(){
+  if(!routeOk70(route))route=firstRoute70();
+  if(route==='accounts'&&!segOk70(ui.accSeg)){
+    var order=['cash','staff','profit'];
+    for(var i=0;i<order.length;i++)if(segOk70(order[i])){ui.accSeg=order[i];break;}
+  }
+  _render70.apply(null,arguments);
+  applyNav70();
+  var chips=document.querySelectorAll('#view [data-act="acc-seg"]');
+  for(var j=0;j<chips.length;j++){
+    var v=chips[j].getAttribute('data-v');
+    chips[j].style.display=(segOk70(v)&&!(v==='reports'&&!can('profit')))?'':'none';
+  }
+  var pchips=document.querySelectorAll('#view [data-act="pur-seg"]');
+  for(var k=0;k<pchips.length;k++)pchips[k].style.display=can('purchase')?'':'none';
+};
+/* segment clicks are guarded too */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(a==='acc-seg'&&!segOk70(el.getAttribute('data-v'))){e.preventDefault();e.stopPropagation();toast('مش معاك صلاحية القسم ده');}
+  if(a==='pur-seg'&&!can('purchase')){e.preventDefault();e.stopPropagation();toast('مش معاك صلاحية المشتريات');}
+},true);
+
+var _userSave70=userSave;
+userSave=function(){
+  var r=_userSave70.apply(null,arguments);
+  if(window.__bk69)__bk69.snap('تغيير مستخدمين');
+  return r;
+};
+/* ---------- extra audit: who deleted / who changed settings ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act'),id=el.getAttribute('data-id');
+  if(a==='item-del'){
+    var it=itemById(id);
+    if(typeof audit==='function')audit('حذف صنف',it?it.name+' — '+money(Number(it.price)||0)+' ج.م':'');
+    return;
+  }
+  if(a==='user-del'){
+    var u=null;userList().forEach(function(x){if(x.id===id)u=x;});
+    if(typeof audit==='function')audit('حذف مستخدم',u?u.name:'');
+    return;
+  }
+  if(a==='inter-del'&&typeof audit==='function')audit('حذف تحذير تداخل','');
+},true);
+var _settingsSave70=settingsSave;
+settingsSave=function(){
+  var r=_settingsSave70.apply(null,arguments);
+  if(typeof audit==='function')audit('تعديل الإعدادات','');
+  return r;
+};
+var _custSave70=(typeof custSaveEdit==='function')?custSaveEdit:null;
+if(_custSave70){
+  custSaveEdit=function(){
+    var r=_custSave70.apply(null,arguments);
+    if(typeof audit==='function')audit('تعديل عميل','');
+    return r;
+  };
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act'),id=el.getAttribute('data-id');
+  if(a==='lock-pick70'){LOCK70.sel=id;lockShow70();return;}
+  if(a==='lock-enter70'){lockTry70();return;}
+  if(a==='lock-pass70'){
+    var inp=$('lockPin70');
+    if(inp){inp.classList.toggle('txt');inp.setAttribute('placeholder',inp.classList.contains('txt')?'كلمة السر':'PIN');
+      inp.setAttribute('inputmode',inp.classList.contains('txt')?'text':'numeric');inp.focus();}
+    return;
+  }
+  if(a==='setup70-save'){lockSetupSave70();return;}
+  if(a==='lock-now'){
+    closeSheet();
+    if(typeof audit==='function')audit('قفل الشاشة','');
+    lockShow70();return;
+  }
+  if(a==='who70'){whoSheet70();return;}
+  if(a==='user-out'){
+    if(typeof audit==='function')audit('خروج',(currentUser()||{}).name||'');
+    db.currentUserId=null;save();
+    lockShow70();return;
+  }
+});
+document.addEventListener('keydown',function(e){
+  if(!LOCK70.locked)return;
+  if(e.key==='Enter'){
+    var t=e.target&&e.target.id;
+    if(t==='lockPin70'){e.preventDefault();lockTry70();}
+    if(t==='suPin2'){e.preventDefault();lockSetupSave70();}
+  }
+});
+
+/* ---------- boot ---------- */
+(function(){
+  applyNav70();
+  if(userList().length)lockShow70();else lockShow70();
+})();
+window.__ac70={locked:function(){return LOCK70.locked;},enter:lockTry70,show:lockShow70,
+  ok:routeOk70,first:firstRoute70,idle:function(ms){LOCK70.idleMs=ms||1000;idleReset70();},
+  me:function(){var u=currentUser();return u?{id:u.id,name:u.name,role:roleOf(u).key}:null;},
+  users:function(){return userList().map(function(u){return {id:u.id,name:u.name,role:u.role};});},
+  db:function(){return db;},
+  audit:function(n){return auditList().slice(-(n||10)).map(function(x){return x.action+'|'+x.detail+'|'+x.userName;});},
+  go:function(r){route=r;render();return route;},
+  sheetOpen:function(){return document.body.classList.contains('sheet-open');},
+  openSettings:function(){settingsSheet();},
+  addUser:function(o){userForm('');
+    document.getElementById('uName').value=o.name;
+    document.getElementById('uUser').value=o.username||'';
+    document.getElementById('uRole').value=o.role||'cashier';
+    document.getElementById('uPass').value=o.pass||'1234';
+    document.getElementById('uPin').value=o.pin||'1111';
+    userSave('');},
+  delItemClick:function(id){var b=document.createElement('button');b.setAttribute('data-act','item-del');
+    b.setAttribute('data-id',id);document.body.appendChild(b);b.click();b.remove();},
+  who:function(){return !!document.querySelector('[data-act="who70"]');},
+  seg:function(){return ui.accSeg;},
+  openUsers:function(){usersSheet();},
+  can:function(p){return can(p);},
+  render:function(){render();},
+  ui:function(){return ui;},
+  clickWho:function(){var b=document.querySelector('[data-act="who70"]');if(b)b.click();},
+  logout:function(){var b=document.querySelector('[data-act="user-out"]');if(b)b.click();}};
+
+/* ==== _app71.js ==== */
+/* ================= نسخ تلقائي على جوجل درايف (build 71) ================= */
+var DRIVE71={clientId:'',token:null,tokenExp:0,busy:false,loaded:false,error:''};
+var DRIVE_SCOPE71='https://www.googleapis.com/auth/drive.file';
+var DRIVE_FOLDER71='أقرباذين — نسخ احتياطية';
+
+function driveCfg71(){
+  db.settings=db.settings||{};
+  return String(db.settings.driveClientId||DRIVE71.clientId||'').trim();
+}
+function driveMeta71(){db.meta=db.meta||{};return db.meta;}
+function driveLinked71(){var m=driveMeta71();return !!(m.driveFolderId||m.driveLastAt);}
+function driveDays71(){
+  var m=driveMeta71();
+  if(!m.driveLastAt)return null;
+  return (Date.now()-new Date(m.driveLastAt).getTime())/86400000;
+}
+function driveLoad71(){
+  if(window.google&&window.google.accounts&&window.google.accounts.oauth2){DRIVE71.loaded=true;return Promise.resolve(true);}
+  return new Promise(function(res){
+    var s=document.getElementById('gis71');
+    if(!s){
+      s=document.createElement('script');s.id='gis71';s.async=true;
+      s.src='https://accounts.google.com/gsi/client';
+      document.head.appendChild(s);
+    }
+    s.onload=function(){DRIVE71.loaded=true;res(true);};
+    s.onerror=function(){res(false);};
+    setTimeout(function(){res(!!(window.google&&google.accounts&&google.accounts.oauth2));},8000);
+  });
+}
+function driveToken71(interactive){
+  return driveLoad71().then(function(ok){
+    if(!ok){DRIVE71.error='مش عارف أوصل لجوجل — اتأكد من النت';return null;}
+    if(DRIVE71.token&&Date.now()<DRIVE71.tokenExp-60000)return DRIVE71.token;
+    var id=driveCfg71();
+    if(!id){DRIVE71.error='مفيش Client ID';return null;}
+    return new Promise(function(res){
+      try{
+        var tc=google.accounts.oauth2.initTokenClient({
+          client_id:id,
+          scope:DRIVE_SCOPE71,
+          callback:function(r){
+            if(r&&r.access_token){
+              DRIVE71.token=r.access_token;
+              DRIVE71.tokenExp=Date.now()+(Number(r.expires_in||3600)*1000);
+              DRIVE71.error='';
+              res(r.access_token);
+            }else{DRIVE71.error=(r&&r.error)||'الإذن مرفوض';res(null);}
+          },
+          error_callback:function(e){DRIVE71.error=(e&&e.type)||'الإذن مرفوض';res(null);}
+        });
+        tc.requestAccessToken({prompt:interactive?'consent':''});
+      }catch(e){DRIVE71.error=e.message;res(null);}
+    });
+  });
+}
+function driveFolder71(tok){
+  var m=driveMeta71();
+  if(m.driveFolderId)return Promise.resolve(m.driveFolderId);
+  var q=encodeURIComponent("name='"+DRIVE_FOLDER71+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  return fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id,name)&spaces=drive',
+    {headers:{Authorization:'Bearer '+tok}})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(j&&j.files&&j.files.length){m.driveFolderId=j.files[0].id;save();return m.driveFolderId;}
+      return fetch('https://www.googleapis.com/drive/v3/files',{
+        method:'POST',
+        headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},
+        body:JSON.stringify({name:DRIVE_FOLDER71,mimeType:'application/vnd.google-apps.folder'})
+      }).then(function(r){return r.json();}).then(function(f){
+        if(!f||!f.id)throw new Error('مش عارف يعمل فولدر على درايف');
+        m.driveFolderId=f.id;save();return f.id;
+      });
+    });
+}
+function driveUpload71(tok){
+  return driveFolder71(tok).then(function(fid){
+    var name='aqrabadhin-'+todayISO()+'.json';
+    var meta=JSON.stringify({name:name,parents:[fid],mimeType:'application/json'});
+    var body=JSON.stringify(db);
+    var bd='----aqr'+Date.now();
+    var payload='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+
+      '\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
+    return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size,createdTime',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+tok,'Content-Type':'multipart/related; boundary='+bd},
+      body:payload
+    }).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});});
+  });
+}
+function driveBackup71(interactive){
+  if(DRIVE71.busy)return Promise.resolve(null);
+  DRIVE71.busy=true;
+  var m=driveMeta71();
+  m.driveLastTry=new Date().toISOString();
+  return driveToken71(!!interactive).then(function(tok){
+    if(!tok){
+      DRIVE71.busy=false;
+      m.driveLastError=DRIVE71.error||'مش مربوط بجوجل';
+      save();drivePaint71();
+      if(interactive)toast(m.driveLastError);
+      return null;
+    }
+    return driveUpload71(tok).then(function(r){
+      DRIVE71.busy=false;
+      if(r&&r.ok){
+        m.driveLastAt=new Date().toISOString();
+        m.driveLastFile=(r.j&&r.j.name)||'';
+        m.driveLastSize=Number((r.j&&r.j.size)||0);
+        m.driveLastError='';
+        save();
+        if(typeof audit==='function')audit('نسخة درايف','اترفعت '+m.driveLastFile);
+        if(interactive)toast('اترفعت النسخة على درايف');
+        drivePaint71();
+        return r;
+      }
+      m.driveLastError=(r&&r.j&&r.j.error&&r.j.error.message)||('فشل الرفع ('+((r&&r.status)||'')+')');
+      save();drivePaint71();
+      if(interactive)toast('الرفع فشل — جرب تاني');
+      return r;
+    });
+  }).catch(function(e){
+    DRIVE71.busy=false;
+    m.driveLastError=e&&e.message?e.message:'فشل الرفع';
+    save();drivePaint71();
+    return null;
+  });
+}
+function driveAuto71(){
+  if(!driveCfg71())return Promise.resolve(null);
+  var m=driveMeta71();
+  if(!driveLinked71())return Promise.resolve(null);
+  if(m.driveLastAt&&(Date.now()-new Date(m.driveLastAt).getTime())<20*3600*1000)return Promise.resolve(null);
+  return driveBackup71(false);
+}
+
+/* ---- banner ---- */
+function driveFresh71(){
+  var d=driveDays71();
+  return d!==null&&d<2;
+}
+var _bkPaint71=bkPaint69;
+bkPaint69=function(){
+  _bkPaint71();
+  var bar=$('bkBar69');
+  var m=db.meta||{};
+  if(driveLinked71()&&driveFresh71()){
+    if(bar&&bar.parentNode)bar.parentNode.removeChild(bar);
+    return;
+  }
+  if(!bar)return;
+  var box=bar.querySelector('div');
+  if(!box)return;
+  var line=document.createElement('div');
+  line.className='small';
+  line.style.cssText='margin-top:4px;color:#8a5a06';
+  if(!driveCfg71())line.textContent='النسخ على جوجل درايف لسه مش متظبط.';
+  else if(!driveLinked71())line.textContent='النسخ على درايف مش متفعّل — اربط حسابك من الإعدادات.';
+  else{
+    var d=Math.floor(driveDays71()||0);
+    line.textContent='آخر رفع على درايف: '+(m.driveLastFile||'')+' — عدّى '+d+' يوم.';
+  }
+  box.appendChild(line);
+  var btn=bar.querySelector('[data-act="bk-share"]');
+  if(btn)btn.textContent=driveLinked71()?'ارفع على درايف':'اعمل نسخة';
+};
+function drivePaint71(){if(typeof render==='function')bkPaint69();}
+
+/* ---- settings entry + sheet ---- */
+var _settingsSheet71=settingsSheet;
+settingsSheet=function(){
+  _settingsSheet71.apply(null,arguments);
+  var sc=$('sheetCard');if(!sc)return;
+  var m=db.meta||{};
+  var d=document.createElement('div');
+  d.className='card';
+  var state=!driveCfg71()?'لسه محتاج إعداد من جوجل':
+    (!driveLinked71()?'مش متفعّل':('آخر رفع: '+fmtDate(String(m.driveLastAt).slice(0,10))+' '+fmtTime(m.driveLastAt)));
+  d.innerHTML='<h3 style="margin:0 0 6px;font-size:15px">نسخة على جوجل درايف</h3>'+
+    '<div class="small muted" style="margin-bottom:8px">'+esc(state)+'</div>'+
+    '<button class="btn ghost wide" data-act="drive-open">'+(driveLinked71()?'إدارة النسخ على درايف':'ربط جوجل درايف')+'</button>';
+  var bkBtn=sc.querySelector('[data-act="bk-open"]');
+  if(bkBtn&&bkBtn.parentNode)bkBtn.parentNode.insertBefore(d,bkBtn);else sc.appendChild(d);
+};
+function driveSheet71(){
+  var m=db.meta||{};
+  var h='';
+  if(!driveCfg71()){
+    h+='<div class="card"><p class="small">البرنامج محتاج <b>Client ID</b> من Google Cloud عشان يقدر يرفع على درايف. بيتحط مرة واحدة.</p>'+
+      '<label class="f" for="drCid">Google Client ID</label>'+
+      '<input class="field" id="drCid" dir="ltr" placeholder="xxxx.apps.googleusercontent.com" style="direction:ltr;text-align:start">'+
+      '<button class="btn primary wide" data-act="drive-save-cid" style="margin-top:10px">حفظ</button>'+
+      '<p class="small muted" style="margin:8px 0 0">مفيش أي client secret في البرنامج — ده مسموح وآمن في تطبيق ويب.</p></div>';
+    openSheet('جوجل درايف',h);
+    return;
+  }
+  h+='<div class="card"><div class="small" style="line-height:1.9">'+
+    'الحالة: <b>'+esc(driveLinked71()?'مربوط':'مش مربوط')+'</b><br>'+
+    'آخر رفع ناجح: <b>'+esc(m.driveLastAt?(fmtDate(String(m.driveLastAt).slice(0,10))+' — '+fmtTime(m.driveLastAt)):'لسه مفيش')+'</b><br>'+
+    'الملف: <b dir="ltr" style="direction:ltr">'+esc(m.driveLastFile||'—')+'</b><br>'+
+    'الفولدر: <b>'+esc(DRIVE_FOLDER71)+'</b>'+
+    (m.driveLastError?'<br><span style="color:#b91c1c">آخر خطأ: '+esc(m.driveLastError)+'</span>':'')+
+    '</div>';
+  h+='<button class="btn primary wide" data-act="drive-now" style="margin-top:10px">ارفع نسخة الآن</button>';
+  if(!driveLinked71())h+='<button class="btn ghost wide" data-act="drive-link" style="margin-top:8px">ربط جوجل درايف</button>';
+  if(m.driveFolderId)h+='<button class="btn ghost wide" data-act="drive-folder" style="margin-top:8px">افتح الفولدر في درايف</button>';
+  if(driveLinked71())h+='<button class="btn ghost wide" data-act="drive-unlink" style="margin-top:8px;color:#b91c1c;border-color:#f3c7c7">فصل الحساب</button>';
+  h+='<p class="small muted" style="margin:10px 0 0">الرفع بيحصل لوحده مرة في اليوم أول ما تفتح البرنامج. ملفاتك على درايف بس — البرنامج مش بيشوف أي حاجة تانية في حسابك (صلاحية drive.file).</p></div>';
+  openSheet('جوجل درايف',h);
+}
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(a==='drive-open'){driveSheet71();return;}
+  if(a==='drive-save-cid'){
+    var v=(($('drCid')||{}).value||'').trim();
+    if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('الـClient ID مش شكله صح');return;}
+    db.settings=db.settings||{};db.settings.driveClientId=v;save();
+    DRIVE71.loaded=false;
+    driveSheet71();toast('اتحفظ الـClient ID');
+    return;
+  }
+  if(a==='drive-link'){
+    driveBackup71(true).then(function(r){driveSheet71();});
+    return;
+  }
+  if(a==='drive-now'){
+    if(!DRIVE71.token&&!(window.google&&google.accounts)){toast('بنوصل بجوجل…');}
+    driveBackup71(true).then(function(r){driveSheet71();});
+    return;
+  }
+  if(a==='drive-folder'){
+    var m=db.meta||{};
+    if(m.driveFolderId)window.open('https://drive.google.com/drive/folders/'+m.driveFolderId,'_blank');
+    return;
+  }
+  if(a==='drive-unlink'){
+    if(!confirm('تفصل الحساب؟ الملفات اللي اترفعت بتفضل على درايف.'))return;
+    var mm=driveMeta71();
+    delete mm.driveFolderId;delete mm.driveLastAt;delete mm.driveLastFile;delete mm.driveLastSize;
+    DRIVE71.token=null;DRIVE71.tokenExp=0;
+    save();driveSheet71();toast('اتفصل الحساب');
+    return;
+  }
+});
+window.addEventListener('load',function(){
+  setTimeout(function(){driveAuto71();},6000);
+});
+window.__drive71={backup:driveBackup71,auto:driveAuto71,sheet:driveSheet71,state:function(){
+  var m=db.meta||{};
+  return {cid:driveCfg71(),linked:driveLinked71(),lastAt:m.driveLastAt||null,file:m.driveLastFile||'',
+    folder:m.driveFolderId||'',err:m.driveLastError||'',days:driveDays71()};
+},setClientId:function(id){db.settings=db.settings||{};db.settings.driveClientId=id;save();}};
 
 /* ==== _app3.js ==== */
 
