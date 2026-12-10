@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796913235";
+var __BUILD__="b1796913593";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -12619,6 +12619,57 @@ window.__bk82={
   sok:function(id){runSok82(id);},
   paint:paintBack82
 };
+
+/* ==== _app83.js ==== */
+/* ================= build 83: شريحة السحابة تبقى سطر في الهيدر (مش عايمة فوق الأزرار) ================= */
+var CSS83=document.createElement('style');
+CSS83.textContent=
+'header .wrap{flex-wrap:wrap}'+
+'header .wrap .brand{flex:1 1 0%!important;min-width:0!important}'+
+'  .syncslot83{flex:1 0 100%;order:9;display:none;margin-top:5px;min-width:0}'+
+'.syncslot83.has83{display:flex}'+
+'.syncslot83 .arqsync-chip{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;'+
+'z-index:auto!important;max-width:100%!important;display:inline-flex!important;align-items:center;gap:6px;'+
+'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+
+'font:700 11px/1.2 system-ui,sans-serif!important;padding:4px 10px!important;border-radius:999px!important;'+
+'box-shadow:none!important;cursor:pointer;opacity:.96}'+
+'@media (max-width:360px){.syncslot83 .arqsync-chip{font-size:11px!important;padding:4px 9px!important}}';
+document.head.appendChild(CSS83);
+
+var slot83=null;
+
+function ensureSlot83(){
+  var wrap=document.querySelector('header .wrap');
+  if(!wrap)return null;
+  if(!slot83||!document.body.contains(slot83)){
+    slot83=document.createElement('div');
+    slot83.id='syncSlot83';
+    slot83.className='syncslot83';
+    wrap.appendChild(slot83);
+  }
+  return slot83;
+}
+
+function placeChip83(){
+  var s=ensureSlot83();
+  if(!s)return;
+  var chip=document.querySelector('.arqsync-chip');
+  if(chip&&chip.parentNode!==s){
+    try{s.appendChild(chip);}catch(e){}
+  }
+  var has=!!(chip&&chip.parentNode===s&&chip.style.display!=='none');
+  if(s.classList.contains('has83')!==has)s.classList.toggle('has83',has);
+  try{if(window.__fit81)window.__fit81();}catch(e){}
+}
+
+setInterval(placeChip83,2000);
+placeChip83();
+try{
+  var mo83=new MutationObserver(function(){placeChip83();});
+  mo83.observe(document.body,{childList:true,subtree:false});
+}catch(e){}
+
+window.__sync83={place:placeChip83,slot:function(){return document.getElementById('syncSlot83');}};
 
 /* ==== _app3.js ==== */
 
