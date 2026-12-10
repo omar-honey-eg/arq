@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796885111";
+var __BUILD__="b1796885446";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -11570,6 +11570,289 @@ document.addEventListener('click',function(e){
 },true);
 
 window.__cash72={can:function(p){return can(p);}};
+
+/* ==== _app73.js ==== */
+/* ============ build 73: توريد بمصدر (عميل · بيع · المالك · تانية) ============ */
+var SUP_SRC73=[{v:'customer',t:'عميل'},{v:'sale',t:'بيع'},{v:'owner',t:'المالك'},{v:'other',t:'تانية'}];
+function supSrcLabel73(v){
+  for(var i=0;i<SUP_SRC73.length;i++)if(SUP_SRC73[i].v===v)return SUP_SRC73[i].t;
+  return 'تانية';
+}
+/* مصدر أي حركة داخلة — عشان التقرير يجمّع صح */
+function cashSrc73(c){
+  if(c.kind==='collect')return 'عميل';
+  if(c.kind==='sale')return 'بيع';
+  if(c.kind==='supply')return supSrcLabel73(c.cat||'other');
+  if(c.kind==='transfer')return 'تحويل بين الخزنتين';
+  return kindLabel68(c);
+}
+
+/* ---------- خانة التوريد ---------- */
+supplySheet67=function(){
+  ui.cashBox=ui.cashBox||'daily';
+  ui.supSrc73=ui.supSrc73||'owner';
+  var boxBtn=function(v,label,id){return '<button class="btn '+(ui.cashBox===v?'primary':'ghost')+'" data-act="sup-box" data-v="'+v+'" id="'+id+'">'+label+'</button>';};
+  var srcs=SUP_SRC73.map(function(s){
+    return '<button class="chip '+(ui.supSrc73===s.v?'on':'')+'" data-act="sup-src73" data-v="'+s.v+'">'+s.t+'</button>';
+  }).join('');
+  var custBlock='';
+  if(ui.supSrc73==='customer'){
+    var list=db.customers.filter(function(c){return balanceOf(c.id)>0.004;})
+      .sort(function(a,b){return balanceOf(b.id)-balanceOf(a.id);});
+    if(!list.length){
+      custBlock='<p class="small muted" style="margin:6px 0 0">مفيش عملاء عليهم مديونية.</p>';
+    }else{
+      custBlock='<label class="f" for="supCust73" style="margin-top:10px">العميل</label>'+
+        '<select class="field" id="supCust73">'+list.map(function(c){
+          return '<option value="'+c.id+'"'+(ui.supCust73===c.id?' selected':'')+'>'+esc(c.name)+' — عليه '+money(balanceOf(c.id))+' ج.م</option>';
+        }).join('')+'</select>';
+    }
+  }
+  openSheet('توريد',
+    '<p class="small muted" style="margin:0 0 10px">فلوس داخلة الدرج — من عميل، أو من بيع الوردية، أو من المالك.</p>'+
+    '<label class="f">الخزنة</label><div class="two">'+
+      boxBtn('daily','اليومية','supDaily')+boxBtn('main','الرئيسية','supMain')+'</div>'+
+    '<label class="f" style="margin-top:10px">المصدر</label>'+
+    '<div class="chips" style="padding:0 0 4px">'+srcs+'</div>'+
+    custBlock+
+    '<label class="f" for="supAmt" style="margin-top:10px">المبلغ (ج.م)</label>'+
+    '<input class="field" id="supAmt" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0">'+
+    '<label class="f" for="supWhy">تفاصيل (اختياري)</label>'+
+    '<input class="field" id="supWhy" placeholder="مثال: دفعة من حساب، إيداع المالك">'+
+    '<div class="err hidden" id="supErr"></div>'+
+    '<button class="btn primary wide" data-act="sup-save73" style="margin-top:12px">تسجيل التوريد</button>');
+};
+function supplySave73(){
+  var amt=round2(Math.max(0,parseFloat(($('supAmt')||{}).value||'0')||0));
+  var why=(($('supWhy')||{}).value||'').trim();
+  var box=ui.cashBox||'daily';
+  var src=ui.supSrc73||'owner';
+  var err=$('supErr');
+  if(!amt){err.textContent='اكتب مبلغ التوريد.';err.classList.remove('hidden');return;}
+  if(src==='customer'){
+    var cid=(($('supCust73')||{}).value||'')||ui.supCust73;
+    var c=cid?custById(cid):null;
+    if(!c){err.textContent='اختار العميل.';err.classList.remove('hidden');return;}
+    var bal=balanceOf(c.id);
+    if(amt>bal+0.004){err.textContent='أكبر من مديونية العميل ('+money(bal)+' ج.م).';err.classList.remove('hidden');return;}
+    db.payments.push({id:uid(),customerId:c.id,at:new Date().toISOString(),amount:amt,src:box,by:whoNow()});
+    db.cash.push({id:uid(),at:new Date().toISOString(),dir:'in',amount:amt,kind:'collect',cat:'customer',
+      customerId:c.id,ref:'توريد — عميل: '+c.name+(why?' — '+why:''),box:box,by:whoNow()});
+    save();closeSheet();render();
+    toast('اتسجل توريد '+money(amt)+' ج.م من '+c.name+' — مديونيته بقت '+money(Math.max(0,bal-amt))+' ج.م');
+    return;
+  }
+  db.cash.push({id:uid(),at:new Date().toISOString(),dir:'in',amount:amt,kind:'supply',cat:src,
+    ref:'توريد — '+supSrcLabel73(src)+(why?' — '+why:''),box:box,by:whoNow()});
+  save();closeSheet();render();
+  toast('اتسجل توريد '+money(amt)+' ج.م ('+supSrcLabel73(src)+') في '+boxLabel(box));
+}
+
+/* ---------- قفل الوردية = توريد من بيع ---------- */
+settleSave=function(){
+  var amt=round2(Math.max(0,parseFloat(($('settleAmt')||{}).value||'0')||0));
+  var err=$('settleErr');
+  if(amt>dailyBalance()+0.004){if(err){err.textContent='المبلغ أكبر من رصيد اليومية ('+money(dailyBalance())+' ج.م).';err.classList.remove('hidden');}return;}
+  if(amt>0){
+    var at=new Date().toISOString(),gid=uid(),by=whoNow();
+    db.cash.push({id:uid(),at:at,dir:'out',amount:amt,kind:'transfer',ref:'ترحيل الوردية للخزنة الرئيسية',box:'daily',by:by,gid:gid});
+    db.cash.push({id:uid(),at:at,dir:'in',amount:amt,kind:'supply',cat:'sale',
+      ref:'توريد — بيع: الوردية',box:'main',by:by,gid:gid});
+  }
+  save();closeSheet();render();
+  if(typeof audit==='function')audit('قفل وردية',amt>0?('توريد '+money(amt)+' ج.م من بيع الوردية'):'من غير توريد');
+  toast(amt>0?'اتقفلت الوردية واتسجل توريد '+money(amt)+' ج.م (بيع)':'اتقفلت الوردية من غير توريد');
+};
+
+/* ---------- شاشة الخزينة: من غير زرار تحصيل ---------- */
+var COLLECT_BTN73='<button class="btn ghost wide" data-act="cash-collect" style="margin-bottom:8px">تحصيل من عميل</button>';
+var _viewCash73=viewCash;
+viewCash=function(){
+  var h=_viewCash73.apply(null,arguments);
+  while(h.indexOf(COLLECT_BTN73)>-1)h=h.replace(COLLECT_BTN73,'');
+  return h;
+};
+
+/* ---------- التقرير: تفصيل بالمصدر ---------- */
+cashRepSheet68=function(dir){
+  var r=repRange68();
+  var rows=cashRepRows68(dir,r.from,r.to);
+  var total=rows.reduce(function(s,c){return s+c.amount;},0);
+  var by={};
+  rows.forEach(function(c){
+    var k=dir==='in'?cashSrc73(c):(c.kind==='spend'?spendCatLabel68(c.cat):kindLabel68(c));
+    by[k]=(by[k]||0)+c.amount;
+  });
+  var title=dir==='in'?'تقرير توريد':'تقرير صرف';
+  var h='<div class="two" style="margin-bottom:8px">'+
+    '<div><label class="f" for="repFrom">من تاريخ</label><input class="field" id="repFrom" type="date" value="'+r.from+'"></div>'+
+    '<div><label class="f" for="repTo">لتاريخ</label><input class="field" id="repTo" type="date" value="'+r.to+'"></div></div>';
+  h+='<div class="card" style="margin:0 0 10px"><div class="row"><span class="muted">'+(dir==='in'?'إجمالي التوريد':'إجمالي الصرف')+'</span><span class="spacer"></span>'+
+     '<b style="font-size:20px;color:'+(dir==='in'?'var(--g2)':'var(--red)')+'">'+money(total)+' ج.م</b></div>'+
+     '<div class="small muted" style="margin-top:4px">'+rows.length+' حركة · من '+fmtDate(r.from)+' إلى '+fmtDate(r.to)+'</div></div>';
+  var ks=Object.keys(by);
+  if(ks.length){
+    h+='<div class="chips" style="padding:0 0 8px">';
+    ks.forEach(function(k){h+='<span class="chip">'+esc(k)+' · '+money(by[k])+'</span>';});
+    h+='</div>';
+  }
+  if(!rows.length){
+    h+='<div class="empty"><div class="ic">'+IC.check+'</div><h3>مفيش حركات في الفترة دي</h3><p>غيّر التاريخ أو سجّل حركة.</p></div>';
+  }else{
+    rows.forEach(function(c){
+      var lbl=dir==='in'?cashSrc73(c):(c.kind==='spend'?spendCatLabel68(c.cat):(c.ref||kindLabel68(c)));
+      h+='<div class="resline"><div class="nm"><b>'+esc(lbl)+'</b>'+
+        '<span class="small muted">'+fmtDate(String(c.at).slice(0,10))+' · '+fmtTime(c.at)+' · '+boxLabel(boxOf(c))+(c.by?' · '+esc(c.by):'')+'</span></div>'+
+        '<span style="font-weight:800;color:'+(dir==='in'?'var(--g2)':'var(--red)')+'">'+(dir==='in'?'+':'−')+money(c.amount)+'</span></div>';
+    });
+  }
+  h+='<button class="btn ghost wide" data-act="cashrep-print" data-v="'+dir+'" style="margin-top:12px">اطبع التقرير</button>';
+  openSheet(title,h,function(){
+    ['repFrom','repTo'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el)el.addEventListener('change',function(){
+        var rr=repRange68();
+        if(id==='repFrom')rr.from=el.value||rr.from; else rr.to=el.value||rr.to;
+        cashRepSheet68(dir);
+      });
+    });
+  });
+};
+cashRepText68=function(dir){
+  var r=repRange68();
+  var rows=cashRepRows68(dir,r.from,r.to);
+  var total=rows.reduce(function(s,c){return s+c.amount;},0);
+  var t=(dir==='in'?'تقرير توريد':'تقرير صرف')+' — '+fmtDate(r.from)+' إلى '+fmtDate(r.to)+'\n';
+  rows.forEach(function(c){
+    var lbl=dir==='in'?cashSrc73(c):(c.kind==='spend'?spendCatLabel68(c.cat):(c.ref||kindLabel68(c)));
+    t+=fmtDate(String(c.at).slice(0,10))+' · '+lbl+' · '+money(c.amount)+'\n';
+  });
+  t+='الإجمالي: '+money(total)+' ج.م';
+  return t;
+};
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(a==='sup-src73'){
+    ui.supSrc73=el.getAttribute('data-v')||'owner';
+    var amt=($('supAmt')||{}).value||'';
+    var why=($('supWhy')||{}).value||'';
+    supplySheet67();
+    if($('supAmt'))$('supAmt').value=amt;
+    if($('supWhy'))$('supWhy').value=why;
+    return;
+  }
+  if(a==='sup-save73'){supplySave73();return;}
+});
+window.__sup73={src:cashSrc73,sheet:supplySheet67,save:supplySave73};
+
+/* ==== _app74.js ==== */
+/* ============ build 74: قفل الوردية = عدّ + فرق + توريد من بيع ============ */
+function diffLabel74(d){
+  d=round2(d||0);
+  if(Math.abs(d)<0.01)return 'مطابق';
+  return d>0?('زيادة '+money(d)):('عجز '+money(-d));
+}
+shiftCloseSheet=function(){
+  var s=openShift();if(!s)return;
+  var sc=shiftCash(s);
+  openSheet('قفل الوردية #'+s.no,
+    '<div class="card" style="margin-top:6px">'+
+      '<div class="row"><span class="muted">بداية الوردية</span><span class="spacer"></span><b>'+money(s.openingCash)+'</b></div>'+
+      '<div class="row"><span class="muted">داخل (+)</span><span class="spacer"></span><b>'+money(sc.inSum)+'</b></div>'+
+      '<div class="row"><span class="muted">خارج (−)</span><span class="spacer"></span><b>'+money(sc.outSum)+'</b></div>'+
+      '<div class="row"><span class="muted">المفروض في الدرج</span><span class="spacer"></span><b style="font-size:18px">'+money(sc.expected)+'</b></div>'+
+    '</div>'+
+    '<label class="f" for="shiftCount">النقدية اللي عدّيتها فعلًا (ج.م)</label>'+
+    '<input class="field" id="shiftCount" type="number" inputmode="decimal" min="0" step="0.5" value="'+money(sc.expected)+'">'+
+    '<div id="shiftDiff" class="small" style="margin-top:8px;font-weight:700"></div>'+
+    '<label class="f" for="settleAmt74" style="margin-top:10px">اللي هيتورد للخزنة الرئيسية (ج.م)</label>'+
+    '<input class="field" id="settleAmt74" type="number" inputmode="decimal" min="0" step="0.5" value="'+money(sc.expected)+'">'+
+    '<p class="small muted" style="margin:6px 0 0">التوريد بيتسجل من مصدر «بيع» في تقرير التوريد، والفرق بيفضل مسجل على الوردية.</p>'+
+    '<label class="f" for="shiftNote">ملاحظة (اختياري)</label>'+
+    '<input class="field" id="shiftNote" placeholder="سبب الفرق لو فيه">'+
+    '<button class="btn primary wide" data-act="shift-close-confirm" style="margin-top:12px">اقفل الوردية وسجّل التوريد</button>',function(){
+      var el=document.getElementById('shiftCount');
+      var st=document.getElementById('settleAmt74');
+      function upd(){
+        var c=Math.max(0,parseFloat(el.value||'0')||0);
+        var d=round2(c-sc.expected);
+        var box=document.getElementById('shiftDiff');
+        var col=Math.abs(d)<0.01?'var(--g2)':(d>0?'#a16207':'var(--red)');
+        box.innerHTML='الفرق: <b style="color:'+col+'">'+diffLabel74(d)+' ج.م</b>';
+        if(st)st.value=money(c);
+      }
+      el.addEventListener('input',upd);upd();
+    });
+};
+shiftCloseConfirm=function(){
+  var s=openShift();if(!s)return;
+  var sc=shiftCash(s);
+  var counted=Math.max(0,parseFloat(($('shiftCount')||{}).value||'0')||0);
+  var settle=Math.max(0,parseFloat(($('settleAmt74')||{}).value||'0')||0);
+  if(settle>dailyBalance()+0.004){
+    var e=document.getElementById('shiftDiff');
+    if(e)e.innerHTML='<b style="color:var(--red)">مبلغ التوريد أكبر من رصيد اليومية ('+money(dailyBalance())+' ج.م)</b>';
+    return;
+  }
+  s.closedAt=new Date().toISOString();
+  s.countedCash=round2(counted);
+  s.expectedCash=sc.expected;
+  s.diff=round2(counted-sc.expected);
+  s.note=(($('shiftNote')||{}).value||'').trim();
+  s.settled=round2(settle);
+  if(settle>0){
+    var at=new Date().toISOString(),gid=uid(),by=whoNow();
+    db.cash.push({id:uid(),at:at,dir:'out',amount:settle,kind:'transfer',ref:'ترحيل الوردية #'+s.no,box:'daily',by:by,gid:gid,shiftId:s.id});
+    db.cash.push({id:uid(),at:at,dir:'in',amount:settle,kind:'supply',cat:'sale',
+      ref:'توريد — بيع: الوردية #'+s.no,box:'main',by:by,gid:gid,shiftId:s.id});
+  }
+  save();closeSheet();render();
+  if(typeof audit==='function')audit('قفل وردية','#'+s.no+' — '+diffLabel74(s.diff)+' · توريد '+money(settle)+' ج.م');
+  toast('الوردية #'+s.no+' اتقفلت — '+diffLabel74(s.diff)+(settle>0?' · اتورد '+money(settle)+' ج.م للرئيسية':''));
+};
+shiftListSheet=function(){
+  var h='';
+  if(!db.shifts.length)h+='<div class="empty"><div class="ic">'+IC.check+'</div><h3>مفيش ورديات مسجلة</h3><p>افتح وردية عشان تتابع الدرج.</p></div>';
+  db.shifts.slice().sort(function(a,b){return String(a.openedAt)<String(b.openedAt)?1:-1;}).forEach(function(s){
+    var sc=shiftCash(s);
+    var closed=!!s.closedAt;
+    var ok=closed&&Math.abs(s.diff)<0.01;
+    h+='<div class="item"><div class="row"><div class="nm" style="flex:1"><b>وردية #'+s.no+'</b>'+
+      '<span class="small muted">فتح '+fmtDate(String(s.openedAt).slice(0,10))+' '+fmtTime(s.openedAt)+
+      (closed?' · قفل '+fmtTime(s.closedAt):' · مفتوحة')+'</span></div>'+
+      '<b style="color:'+(closed?(ok?'var(--g2)':'var(--red)'):'var(--muted)')+'">'+
+      (closed?diffLabel74(s.diff):money(sc.expected))+'</b></div>'+
+      '<div class="meta"><span class="pill none">بداية '+money(s.openingCash)+'</span>'+
+      '<span class="pill ok">داخل '+money(sc.inSum)+'</span>'+
+      '<span class="pill warn">خارج '+money(sc.outSum)+'</span>'+
+      (closed?'<span class="pill none">عدّ '+money(s.countedCash)+'</span>':'')+
+      (closed?'<span class="pill '+(ok?'ok':'gone')+'">'+esc(diffLabel74(s.diff))+'</span>':'')+
+      (s.settled?'<span class="pill ok">توريد '+money(s.settled)+'</span>':'')+
+      (s.note?'<span class="pill none">'+esc(s.note)+'</span>':'')+
+      '</div></div>';
+  });
+  openSheet('سجل الورديات',h);
+};
+window.__shift74={close:shiftCloseConfirm,sheet:shiftCloseSheet,list:shiftListSheet,label:diffLabel74};
+
+/* ==== _app75.js ==== */
+/* ============ build 75: تقرير الصرف = الصرف بس (مش تحويلات ولا مرتجعات) ============ */
+SPEND_CATS68.forEach(function(c){if(c.v==='withdraw')c.t='سحب المالك';});
+cashRepRows68=function(dir,from,to){
+  var a=db.cash.filter(function(c){
+    if(c.dir!==dir)return false;
+    var day=String(c.at).slice(0,10);
+    if(day<from||day>to)return false;
+    if(dir==='out')return c.kind==='spend';
+    return c.kind==='supply'||c.kind==='collect'||c.kind==='sale';
+  });
+  a.sort(function(x,y){return String(x.at)<String(y.at)?-1:1;});
+  return a;
+};
+window.__rep75={rows:cashRepRows68};
 
 /* ==== _app3.js ==== */
 
