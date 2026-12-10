@@ -7606,7 +7606,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796880216";
+var __BUILD__="b1796880725";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -9701,6 +9701,111 @@ document.addEventListener('click',function(e){
     return;
   }
 },true);
+
+/* ==== _app60.js ==== */
+/* ============ build 60: ترتيب سطر الفاتورة — وحدة + كمية تحت الاسم ============ */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=
+    '.cl60{display:block!important;padding:10px 12px}'+
+    '.cl60-top{display:flex;align-items:center;gap:8px}'+
+    '.cl60-top .nm{flex:1;min-width:0}'+
+    '.cl60-del{width:34px;height:34px;border-radius:11px;border:1px solid #f3c7c7;background:#fdeaea;color:#b91c1c;font-size:18px;font-weight:800;line-height:1;flex:0 0 auto}'+
+    '.cl60-ctl{display:flex;align-items:center;gap:8px;margin-top:8px}'+
+    '.cl60-units{display:flex;gap:6px;flex:1;min-width:0}'+
+    '.cl60-units button{flex:1;padding:9px 4px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:800;color:#334155}'+
+    '.cl60-units button.on{background:var(--g);border-color:var(--g);color:#fff}'+
+    '.cl60-qty{display:flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:12px;padding:3px;background:#fff;flex:0 0 auto}'+
+    '.cl60-qty button{width:34px;height:34px;border:0;background:#eef2ff;border-radius:9px;font-size:18px;font-weight:900;color:var(--g);line-height:1}'+
+    '.cl60-in{width:44px;border:0;text-align:center;font-size:16px;font-weight:900;background:transparent;color:#0f172a;-moz-appearance:textfield;outline:none}'+
+    '.cl60-in::-webkit-outer-spin-button,.cl60-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}'+
+    '.cl60-disc{display:flex;align-items:center;gap:8px;margin-top:7px}'+
+    '.cl60-dbtn{margin-inline-start:auto;border:1px dashed var(--line);background:#fff;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:800;color:#64748b}';
+  document.head.appendChild(st);
+})();
+function unitBtn60(it,cur,u,label){
+  return '<button data-act="cart-unit" data-v="'+u+'" class="'+(cur===u?'on':'')+'">'+label+'</button>';
+}
+function setQty60(key,v){
+  var line=null;
+  ui.cart.forEach(function(x){if(cartKey(x)===key)line=x;});
+  if(!line)return;
+  var it=itemById(line.itemId);if(!it)return;
+  var u=line.unit||'box',f=unitFactor(it,u),b=line.batchId?batchById51(line.batchId):null;
+  var avail=b?b.remaining:qtyOf(it.id),maxQ=Math.max(1,Math.floor(avail/f));
+  var raw=parseInt(v,10)||0,q=Math.max(0,Math.min(maxQ,raw));
+  if(q<=0){
+    ui.cart=ui.cart.filter(function(x){return x!==line;});
+    toast('اتشال السطر');
+  }else{
+    if(q!==raw)toast('المتاح '+maxQ+' '+unitWordFor(it,u,maxQ)+' بس');
+    line.qty=q;
+  }
+  db.draft=ui.cart;save();render();
+}
+cartLinesHtml=function(){
+  var h='';
+  ui.cart.forEach(function(l){
+    var it=itemById(l.itemId);if(!it)return;
+    var key=cartKey(l),u=l.unit||'box',price=priceFor(it,u);
+    var gross=round2(price*l.qty),ld=Math.min(lineDiscOf(key),gross),net=round2(gross-ld);
+    var asking=ui.delAsk===key;
+    var b=l.batchId?batchById51(l.batchId):null;
+    h+='<div class="cartline cl60"><div class="cl60-top">'+
+      '<div class="nm"><b>'+esc(dispNm(it))+'</b>'+
+      '<span class="small muted">'+money(price)+' ج.م × '+qtyLabel(it,u,l.qty)+' · '+packTxt51(it)+
+      (b?' · <span style="color:#1e40af;font-weight:800">صلاحية '+esc(fmtMonth(b.exp))+'</span>':'')+'</span></div>'+
+      '<span class="tot">'+money(net)+'</span>'+
+      '<button class="cl60-del" data-act="cart-del" data-id="'+it.id+'" data-key="'+esc(key)+'">'+(asking?'✓':'×')+'</button></div>'+
+      '<div class="cl60-ctl">'+
+        '<div class="cl60-units">'+unitBtn60(it,u,'box','علبة')+unitBtn60(it,u,'strip','شريط')+unitBtn60(it,u,'unit','قرص')+'</div>'+
+        '<div class="cl60-qty">'+
+          '<button data-act="cart-dec" data-id="'+esc(key)+'" data-key="'+esc(key)+'">−</button>'+
+          '<input class="cl60-in" type="number" inputmode="numeric" min="1" step="1" value="'+l.qty+'" data-key="'+esc(key)+'" aria-label="الكمية">'+
+          '<button data-act="cart-inc" data-id="'+esc(key)+'" data-key="'+esc(key)+'">+</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="cl60-disc">'+
+        (ld>0?'<span class="small" style="color:#b91c1c;font-weight:800">خصم السطر: −'+money(ld)+' ج.م</span>':'<span class="small muted">مفيش خصم على السطر</span>')+
+        '<button class="cl60-dbtn" data-act="line-disc" data-id="'+esc(key)+'">'+(ld>0?'عدّل الخصم':'حدد خصم')+'</button>'+
+      '</div>'+
+      (asking?'<div class="small" style="color:#b91c1c;margin-top:5px">هتحذف السطر ده ('+l.qty+' قطعة) — دوس ✓ تاني للتأكيد.</div>':'')+
+    '</div>';
+  });
+  h+='<button class="btn ghost wide" data-act="cart-add-line" style="margin-top:8px">+ إضافة سطر</button>';
+  return h;
+};
+document.addEventListener('change',function(e){
+  var el=e.target;
+  if(!el||!el.classList||!el.classList.contains('cl60-in'))return;
+  setQty60(el.getAttribute('data-key'),el.value);
+},true);
+document.addEventListener('keydown',function(e){
+  var el=e.target;
+  if(!el||!el.classList||!el.classList.contains('cl60-in'))return;
+  if(e.key==='Enter'){e.preventDefault();el.blur();}
+},true);
+/* التقسيم وسطر بوحدة تانية: من كارت الصنف */
+var _moves60=movesSheet;
+movesSheet=function(id){
+  _moves60(id);
+  var card=document.getElementById('sheetCard');
+  if(!card)return;
+  var it=itemById(id);if(!it)return;
+  var line=null;
+  ui.cart.forEach(function(l){if(!line&&l.itemId===id)line=l;});
+  if(!line)return;
+  if(unitsFor59(it).length<2)return;
+  var key=cartKey(line);
+  if(card.querySelector('[data-act="line2-open"]'))return;
+  var b=document.createElement('button');
+  b.className='btn ghost wide';
+  b.style.marginTop='8px';
+  b.setAttribute('data-act','line2-open');
+  b.setAttribute('data-id',key);
+  b.textContent='+ سطر تاني لنفس الصنف بوحدة تانية';
+  card.appendChild(b);
+};
 
 /* ==== _app3.js ==== */
 
