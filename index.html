@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796886138";
+var __BUILD__="b1796887014";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -12015,6 +12015,207 @@ document.addEventListener('click',function(e){
 },true);
 
 window.__home76={stats:homeStats76,html:homeHtml76,go:function(r){route=r;render();}};
+
+/* ==== _app77.js ==== */
+/* ================= build 77: خصم المورد على كل صنف لوحده ================= */
+/* الخصم بقى على بند البند نفسه، وإجمالي الفاتورة = مجموع صافي البنود + الضريبة. */
+
+function plGross77(l){return round2((Number(l.boxes)||0)*(Number(l.costBox)||0));}
+function plDisc77(l){
+  var g=plGross77(l),v=Math.max(0,Number(l.discVal)||0);
+  if(!v||g<=0)return 0;
+  var d=(l.discType==='amt')?v:g*v/100;
+  return round2(Math.min(g,Math.max(0,d)));
+}
+function plNet77(l){return round2(plGross77(l)-plDisc77(l));}
+function plBoxNet77(l){
+  var b=Number(l.boxes)||0;
+  return b>0?round2(plNet77(l)/b):0;
+}
+function plLineSum77(l){
+  var u=Math.round((Number(l.boxes)||0)*(Number(l.unitsPerBox)||1));
+  var d=plDisc77(l);
+  return (Number(l.boxes)||0)+' علبة = '+u+' وحدة · الصافي: '+money(plNet77(l))+' ج.م'+
+    (d>0?' <span style="color:var(--red);font-weight:800">(خصم '+money(d)+')</span>':'');
+}
+
+var _purDiscAmt77=purDiscAmt;
+purDiscAmt=function(p){
+  if(p&&p.discType==='lines')return round2(Number(p.disc)||0);
+  var s=0;((p&&p.lines)||[]).forEach(function(l){s+=plDisc77(l);});
+  s=round2(s);
+  if(s>0)return s;
+  if(p&&p.discType)return _purDiscAmt77.apply(null,arguments);
+  return 0;
+};
+
+/* ---------- إجماليات الفاتورة ---------- */
+function purTotalsHtml(){
+  var p=ui.pur;
+  var sub=purSubtotal(p.lines),disc=purDiscAmt(p),net=purNet(p),vat=purVatAmt(p),tot=round2(net+vat);
+  var pmode=p.payMode||'cash';
+  var paid=pmode==='cash'?tot:(pmode==='credit'?0:Math.max(0,Number(p.paid)||0));
+  var rest=round2(tot-paid);
+  var h='<div class="row" style="margin-top:8px"><span class="muted">إجمالي الأصناف قبل الخصم</span><span class="spacer"></span><b>'+money(sub)+' ج.م</b></div>';
+  if(disc>0)h+='<div class="row"><span class="muted">خصم الأصناف</span><span class="spacer"></span><b style="color:var(--red)">− '+money(disc)+' ج.م</b></div>';
+  if(vat>0)h+='<div class="row"><span class="muted">ضريبة '+(Number(p.vat)||0)+'%</span><span class="spacer"></span><b>'+money(vat)+' ج.م</b></div>';
+  h+='<div class="row"><span class="muted">إجمالي الفاتورة</span><span class="spacer"></span><b style="font-size:18px">'+money(tot)+' ج.م</b></div>';
+  h+='<div class="row"><span class="muted">'+(pmode==='cash'?'مدفوع نقدي من الخزينة':'الباقي على الصيدلية (آجل)')+'</span><span class="spacer"></span>'+
+    '<b style="color:'+(rest>0?'var(--red)':'var(--g2)')+'">'+money(pmode==='cash'?tot:Math.max(0,rest))+' ج.م</b></div>';
+  return h;
+}
+
+/* ---------- بنود الفاتورة: خانة خصم لكل صنف ---------- */
+function purLinesHtml(){
+  var p=ui.pur;
+  if(!p.lines.length)return '<p class="small muted" style="margin:6px 0 0">مفيش أصناف لسه — دوّر على صنف فوق وضيفه.</p>';
+  var h='';
+  p.lines.forEach(function(l,i){
+    var dt=(l.discType==='amt')?'amt':'pct';
+    h+='<div style="border:1px solid var(--line);border-radius:13px;padding:10px;margin-bottom:8px">'+
+      '<div class="row"><b style="font-size:14px">'+esc(l.name)+'</b><span class="spacer"></span>'+
+      '<button class="x" style="width:28px;height:28px;font-size:18px" data-act="pur-line-del" data-i="'+i+'">×</button></div>'+
+      '<div class="two" style="margin-top:6px">'+
+        '<div><label class="f">عدد العلب</label><input class="field" data-pl="boxes" data-i="'+i+'" value="'+l.boxes+'" inputmode="numeric" type="number" min="1" step="1"></div>'+
+        '<div><label class="f">سعر شراء العلبة (ج.م)</label><input class="field" data-pl="costBox" data-i="'+i+'" value="'+l.costBox+'" inputmode="decimal" type="number" min="0" step="0.25"></div>'+
+      '</div>'+
+      '<div style="margin-top:8px"><label class="f">خصم المورد على الصنف ده</label>'+
+        '<div class="row" style="gap:6px;align-items:center">'+
+          '<div class="chips" style="padding:0">'+
+            '<button type="button" class="chip '+(dt==='pct'?'on':'')+'" data-pld="pct" data-i="'+i+'" style="padding:5px 12px;font-size:12.5px">نسبة %</button>'+
+            '<button type="button" class="chip '+(dt==='amt'?'on':'')+'" data-pld="amt" data-i="'+i+'" style="padding:5px 12px;font-size:12.5px">مبلغ ج.م</button>'+
+          '</div>'+
+          '<input class="field" data-pl="discVal" data-i="'+i+'" value="'+((l.discVal===''||l.discVal==null)?'':l.discVal)+'" inputmode="decimal" type="number" min="0" step="0.25" placeholder="0" style="flex:1;text-align:center">'+
+        '</div></div>'+
+      '<div><label class="f">الصلاحية</label><input class="field" data-pl="exp" data-i="'+i+'" value="'+(l.exp||'')+'" type="month"></div>'+
+      '<div class="small muted" id="plNet_'+i+'" style="margin-top:4px">'+plLineSum77(l)+'</div>'+
+      purLineReviewHtml(l)+
+    '</div>';
+  });
+  return h;
+}
+
+/* ---------- تحديث فوري للخصم ---------- */
+document.addEventListener('input',function(e){
+  var el=e.target;
+  if(!el||!el.getAttribute)return;
+  if(el.getAttribute('data-pl')!=='discVal')return;
+  var i=parseInt(el.getAttribute('data-i'),10);
+  if(!ui.pur||!ui.pur.lines[i])return;
+  ui.pur.lines[i].discVal=el.value;
+  var t=$('purTotals');if(t)t.innerHTML=purTotalsHtml();
+  var n=$('plNet_'+i);if(n)n.innerHTML=plLineSum77(ui.pur.lines[i]);
+});
+document.addEventListener('click',function(e){
+  var el=(e.target&&e.target.closest)?e.target.closest('[data-pld]'):null;
+  if(!el)return;
+  var i=parseInt(el.getAttribute('data-i'),10);
+  if(!ui.pur||!ui.pur.lines[i])return;
+  ui.pur.lines[i].discType=el.getAttribute('data-pld');
+  refreshPurLines();
+});
+
+/* ---------- شيل خصم الفاتورة الكلي من الشيت ---------- */
+function patchPurDisc77(){
+  var dv=$('purDiscVal');if(!dv)return;
+  var card=dv.closest('.card');if(!card)return;
+  var two=dv.closest('.two');
+  var h2=card.querySelector('h2.sec');
+  if(h2)h2.innerHTML='الضريبة<span class="ln"></span>';
+  if(two&&two.parentNode)two.parentNode.removeChild(two);
+  var old=card.querySelector('.pd77note');if(old)old.parentNode.removeChild(old);
+  var note=document.createElement('p');
+  note.className='small muted pd77note';
+  note.style.margin='0 0 8px';
+  note.textContent='الخصم بقى على كل صنف لوحده — اكتبه جوه بند الصنف. الضريبة بتتسجل على الفاتورة بس ومش بتدخل في تكلفة الصنف.';
+  card.insertBefore(note,card.firstChild);
+  var ps=card.querySelectorAll('p');
+  for(var j=0;j<ps.length;j++){
+    if(ps[j]===note)continue;
+    if(/الخصم بيتوزع/.test(ps[j].textContent||''))ps[j].textContent='الضريبة بتتسجل على الفاتورة بس ومش بتدخل في تكلفة الصنف.';
+  }
+}
+var _drawPur77=drawPurSheet;
+drawPurSheet=function(){
+  var r=_drawPur77.apply(null,arguments);
+  patchPurDisc77();
+  return r;
+};
+
+/* ---------- الحفظ: التكلفة بتتسجل صافي بعد خصم كل بند ---------- */
+var _purSave77=purSave;
+purSave=function(){
+  var p=ui.pur;
+  if(!p||!p.lines||!p.lines.length)return _purSave77.apply(null,arguments);
+  var snap=p.lines.map(function(l){return{costBox:l.costBox,dt:l.discType,dv:l.discVal,boxes:l.boxes};});
+  var inv={dt:p.discType,dv:p.discVal};
+  p.lines.forEach(function(l){
+    l.costBox=plBoxNet77(l);
+    l.discType='amt';l.discVal=0;
+  });
+  p.discType='amt';p.discVal=0;
+  var before=db.purchases.length,out;
+  try{out=_purSave77.apply(null,arguments);}
+  finally{
+    p.lines.forEach(function(l,i){
+      var s=snap[i];if(!s)return;
+      l.costBox=s.costBox;l.discType=s.dt;l.discVal=s.dv;
+    });
+    p.discType=inv.dt;p.discVal=inv.dv;
+  }
+  if(db.purchases.length>before){
+    var rec=db.purchases[db.purchases.length-1],tot=0;
+    rec.lines.forEach(function(rl,i){
+      var s=snap[i];if(!s)return;
+      var gross=round2((Number(rl.boxes)||0)*(Number(s.costBox)||0));
+      var v=Math.max(0,Number(s.dv)||0);
+      var d=0;
+      if(v>0&&gross>0)d=(s.dt==='amt')?Math.min(gross,v):gross*v/100;
+      d=round2(Math.max(0,d));
+      rl.listCostBox=round2(s.costBox);
+      rl.discType=(s.dt==='amt')?'amt':'pct';
+      rl.discVal=v;
+      rl.disc=d;
+      tot+=d;
+    });
+    rec.discType='lines';
+    rec.discVal=0;
+    rec.disc=round2(tot);
+    save();
+  }
+  return out;
+};
+
+/* ---------- تفاصيل الفاتورة: بيّن خصم كل بند ---------- */
+var _purView77=purViewSheet;
+purViewSheet=function(id){
+  var r=_purView77.apply(null,arguments);
+  try{
+    var p=purById(id);if(!p||!p.lines)return r;
+    var sc=$('sheetCard');if(!sc)return r;
+    var rws=sc.querySelectorAll('.row');
+    for(var k=0;k<rws.length;k++){
+      var lab=rws[k].querySelector('.muted');
+      if(lab&&/^خصم المورد/.test(lab.textContent||'')){lab.textContent='خصم الأصناف';break;}
+    }
+    var rows=sc.querySelectorAll('.resline');
+    for(var i=0;i<rows.length;i++){
+      var l=p.lines[i];if(!l)continue;
+      if(!(Number(l.disc)||0))continue;
+      var d=document.createElement('div');
+      d.className='small';
+      d.style.cssText='color:#b91c1c;font-weight:800;margin:2px 0 6px;text-align:start;width:100%';
+      d.textContent='خصم الصنف: −'+money(l.disc)+' ج.م · قبل الخصم '+money((Number(l.listCostBox)||Number(l.costBox)||0)*(Number(l.boxes)||0))+' ج.م';
+      var host=rows[i].querySelector('.nm')||rows[i];
+      host.appendChild(d);
+    }
+  }catch(e){}
+  return r;
+};
+window.__pl77={disc:plDisc77,net:plNet77,boxNet:plBoxNet77,lines:purLinesHtml,totals:purTotalsHtml,
+  ui:function(){return ui;},add:function(id){purAddItem(id);},refresh:function(){refreshPurLines();},
+  save:function(){purSave();},view:function(id){purViewSheet(id);},ret:function(id){retPurSheet(id);},
+  retState:function(id,i){return retPurLineState(purById(id),i);},pur:function(id){return purById(id);}};
 
 /* ==== _app3.js ==== */
 
