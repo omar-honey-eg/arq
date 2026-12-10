@@ -500,12 +500,11 @@ var IC={
 /* ================= storage ================= */
 var KEY='pharmacy.db.v2', V1KEY='pharmacy.inventory.v1';
 var db=null, mem=null, storageOk=true;
-window.__ARQ={db:function(){return db;},save:function(){save();},render:function(){if(typeof render==='function')render();}};
 
 function blank(){return {items:[],batches:[],sales:[],purchases:[],suppliers:[],customers:[],payments:[],cash:[],shifts:[],
   seq:{sale:1,pur:1},settings:{minMargin:15,pharmacy:'',address:'',phone:''},draft:[]};}
 function readRaw(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){storageOk=false;return mem;}}
-function save(){mem=db;try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true;}catch(e){storageOk=false;}try{if(window.__ARQ_SYNC_SAVED)window.__ARQ_SYNC_SAVED();}catch(e){}}
+function save(){mem=db;try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true;}catch(e){storageOk=false;}}
 
 function load(){
   var d=readRaw();
@@ -7608,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796910572";
+var __BUILD__="b1796912355";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -12386,6 +12385,68 @@ render=function(){
   return r;
 };
 if(route==='home')document.body.classList.add('home79');
+
+/* ==== _app80.js ==== */
+/* ================= build 80: الرئيسية من غير أرقام فلوس ================= */
+function homeHtml76(){
+  var st=homeStats76();
+  var u=currentUser();
+  var m=db.meta||{};
+  var driveLine='';
+  if(typeof driveCfg71==='function'&&driveCfg71()){
+    if(typeof driveLinked71==='function'&&driveLinked71()){
+      var d=typeof driveDays71==='function'?driveDays71():null;
+      driveLine=d===null?'درايف مربوط':(d<1?'آخر نسخة على درايف: النهاردة':'آخر نسخة على درايف: عدّى '+Math.floor(d)+' يوم');
+    }else driveLine='درايف مش متفعّل';
+  }else driveLine='درايف مش متظبط';
+  var bkDays=typeof bkDays69==='function'?bkDays69(m.lastBackup):null;
+
+  var h='<div class="h76hero h80hero">'+
+    '<div class="h76hd"><div><b>أهلاً '+(u?esc(String(u.name).split(' ')[0]):'')+'</b>'+
+      '<span>'+esc(fmtDate(todayISO()))+' · '+(u?esc(roleOf(u).t):'')+'</span></div>'+
+      '<div class="h80mark">'+HI78.sale+'</div></div>'+
+  '</div>';
+
+  /* -------- العمليتين الكبار: أيقونة واسم بس -------- */
+  var bigs='',nb=0;
+  if(can('sale')){nb++;bigs+=big80({go:'pos',t:'بيع',icon:HI78.sale,bg:'linear-gradient(155deg,#1e40af,#2563eb)'});}
+  if(can('purchase')){nb++;bigs+=big80({go:'purchases',t:'طلبية / مشتريات',icon:HI78.cart,bg:'linear-gradient(155deg,#4c1d95,#7c3aed)'});}
+  h+='<div class="h78bigs h80bigs'+(nb<2?' one':'')+'">'+bigs+'</div>';
+
+  /* -------- شريط الأيقونات الصغير (أرقام تشغيل بس، مفيش فلوس) -------- */
+  var strip='';
+  if(routeOk70('stock')){
+    strip+=sm78({go:'stock',f:'soon',t:'الصلاحية',icon:HI78.clock,badge:st.soon>0?st.soon:'',bg:'#fef3e2',fg:'#b45309'});
+    strip+=sm78({go:'stock',f:'out',t:'النواقص',icon:HI78.warn,badge:st.out>0?st.out:'',bg:'#fee2e2',fg:'#b91c1c'});
+  }
+  if(can('purchase'))strip+=sm78({go:'purchases',seg:'sup',t:'الموردين',icon:HI78.truck,bg:'#eaf6ff',fg:'#0369a1'});
+  if(can('users'))strip+=sm78({go:'accounts',seg:'staff',t:'الموظفين',icon:HI78.users,bg:'#eef7ee',fg:'#166534'});
+  if(can('profit'))strip+=sm78({go:'accounts',seg:'reports',t:'التقارير',icon:HI78.chart,bg:'#f5f3ff',fg:'#5b21b6'});
+  if(can('returns'))strip+=sm78({go:'',special:'returns',t:'المرتجعات',icon:HI78.back,badge:st.retsCount>0?st.retsCount:'',bg:'#fff4e6',fg:'#c2410c'});
+  if(can('settings'))strip+=sm78({go:'',special:'settings',t:'الإعدادات',icon:HI78.gear,bg:'#f1f5f9',fg:'#334155'});
+  if(can('settings'))strip+=sm78({go:'',special:'backup',t:'النسخة',icon:HI78.cloud,badge:bkDays===null?'!':'',bg:'#ecfdf5',fg:'#047857'});
+  h+='<div class="h78sh"><b>أدوات</b><span>'+(driveLine&&can('settings')?esc(driveLine):'')+'</span></div>';
+  h+='<div class="h78strip">'+strip+'</div>';
+  return h;
+}
+function big80(o){
+  return '<button class="h78big h80big" data-hg="'+o.go+'" style="--bg:'+o.bg+';--fg:#fff">'+
+    '<span class="h78bi">'+o.icon+'</span>'+
+    '<span class="h78bt">'+esc(o.t)+'</span>'+
+  '</button>';
+}
+var CSS80=document.createElement('style');
+CSS80.textContent=
+'.h80hero{padding:18px 16px}'+
+'.h80mark{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}'+
+'.h80mark svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'+
+'.h80big{min-height:150px;justify-content:center;align-items:center;text-align:center;gap:10px}'+
+'.h80big .h78bi{margin-bottom:0;width:52px;height:52px;border-radius:17px}'+
+'.h80big .h78bi svg{width:28px;height:28px}'+
+'.h80big .h78bt{font-size:20px}'+
+'.h80bigs.one .h80big{min-height:150px}';
+document.head.appendChild(CSS80);
+window.__home80={html:homeHtml76};
 
 /* ==== _app3.js ==== */
 
