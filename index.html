@@ -7601,7 +7601,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796994645";
+var __BUILD__="b1796994786";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13813,6 +13813,80 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   document.addEventListener('DOMContentLoaded',place);
   setTimeout(place,300);
   window.__sup93={place:place,link:link,num:NUM,show:SHOW};
+})();
+
+/* ==== _app94.js ==== */
+(function(){
+  var NUM='201025901223';
+  var B=window.__BUILD__||'0';
+  function screenName(){
+    try{
+      if(window.__nav85&&window.__nav85.route) return window.__nav85.route();
+      var r=(location.hash||'').replace('#','');
+      return r||'main';
+    }catch(e){return 'main';}
+  }
+  function code(txt){
+    var s=String(txt||'')+'|'+Date.now()+'|'+Math.random();
+    var h=5381; for(var i=0;i<s.length;i++){h=((h*33)^s.charCodeAt(i))>>>0;}
+    return 'ERR-'+(1000+(h%9000));
+  }
+  function info(){
+    var t=[];
+    t.push('الكود: '+(window.__last94||'-'));
+    t.push('الشاشة: '+screenName());
+    t.push('نسخة البرنامج: '+B);
+    try{t.push('الجهاز: '+(navigator.userAgentData&&navigator.userAgentData.platform||navigator.platform||'-'));}catch(e){}
+    t.push('المتصفح: '+navigator.userAgent);
+    t.push('مقاس الشاشة: '+window.screen.width+'x'+window.screen.height+' / '+window.innerWidth+'x'+window.innerHeight);
+    t.push('اللغة: '+navigator.language);
+    t.push('الوقت: '+new Date().toLocaleString('ar-EG'));
+    return t.join('\n');
+  }
+  function sheet(msg){
+    var old=document.getElementById('err94'); if(old)old.remove();
+    window.__last94=code(msg);
+    var w=document.createElement('div');
+    w.id='err94';
+    w.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px';
+    var d=document.createElement('div');
+    d.style.cssText='background:#fff;border-radius:22px;padding:18px;max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);direction:rtl';
+    d.innerHTML='<div style="font-weight:800;font-size:15px;color:#b91c1c;margin-bottom:6px">حصلت مشكلة</div>'+
+      '<div style="font-size:13px;color:#334155;margin-bottom:4px">كود الخطأ: <b dir="ltr" style="font-variant-numeric:tabular-nums">'+window.__last94+'</b></div>'+
+      '<div style="font-size:12.5px;color:#64748b;margin-bottom:10px">'+String(msg||'').slice(0,200)+'</div>'+
+      '<textarea id="errNote94" placeholder="اكتب اللي حصل (اختياري)" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:14px;padding:10px;font-family:inherit;font-size:13px;min-height:64px;margin-bottom:10px"></textarea>'+
+      '<div style="display:flex;gap:8px">'+
+      '<button id="errSend94" style="flex:1;background:#16a34a;color:#fff;border:0;border-radius:14px;padding:12px;font-weight:700;font-family:inherit;font-size:14px">ابعت المشكلة</button>'+
+      '<button id="errClose94" style="flex:0 0 90px;background:#f1f5f9;color:#334155;border:0;border-radius:14px;padding:12px;font-weight:700;font-family:inherit;font-size:14px">قفل</button>'+
+      '</div>';
+    w.appendChild(d); document.body.appendChild(w);
+    d.querySelector('#errClose94').onclick=function(){w.remove();};
+    d.querySelector('#errSend94').onclick=function(){
+      var note=(d.querySelector('#errNote94').value||'').trim();
+      var body='مرحباً، عندي مشكلة في أجزخانة\n\n'+info()+(note?'\n\nملاحظاتي: '+note:'')+'\n\nالرسالة: '+String(msg||'').slice(0,300);
+      window.open('https://wa.me/'+NUM+'?text='+encodeURIComponent(body),'_blank');
+    };
+    return window.__last94;
+  }
+  window.__err94=sheet;
+  window.addEventListener('error',function(e){
+    if(!e||!e.message)return;
+    try{sheet(e.message+' @'+(e.filename||'')+':'+(e.lineno||''));}catch(_){}
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    try{sheet('Promise: '+((e.reason&&e.reason.message)||e.reason||''));}catch(_){}
+  });
+  function wrap(name){
+    var f=window[name];
+    if(typeof f!=='function'||f.__w94)return;
+    var nf=function(){
+      var t=arguments[0];
+      if(typeof t==='string'&&/خطأ|فشل|مشكلة|مش قادر|غير صالح/i.test(t)){try{sheet(t);}catch(_){}}
+      return f.apply(this,arguments);
+    };
+    nf.__w94=1; window[name]=nf;
+  }
+  setTimeout(function(){['toast','showToast','toastr','notify'].forEach(wrap);},600);
 })();
 
 /* ==== _app3.js ==== */
