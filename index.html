@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796982831";
+var __BUILD__="b1796983078";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -12718,6 +12718,17 @@ function checkAuth84(u,pass){
   if(u.pinHash&&hashPass(pass,u.salt)===u.pinHash)return Promise.resolve(true);
   return Promise.resolve(false);
 }
+
+
+/* focus rings بلون البرنامج */
+var CSS84=document.createElement('style');
+CSS84.textContent=
+'#lock70 input:focus,#lock70 input:focus-visible{outline:none!important;border-color:#1e40af!important;box-shadow:0 0 0 3px rgba(30,64,175,.18)!important}'+
+'#lock70 .lbtn:focus,#lock70 .lbtn:focus-visible{outline:3px solid #1e40af!important;outline-offset:3px!important;box-shadow:0 0 0 9px rgba(30,64,175,.10)!important}'+
+'#lock70 .lsw:focus,#lock70 .lsw:focus-visible{outline:2px solid #1e40af!important;outline-offset:2px!important;border-radius:8px}'+
+'#lock70 .lu:focus,#lock70 .lu:focus-visible{outline:2px solid #1e40af!important;outline-offset:2px!important}'+
+'#lock70 button{outline-offset:3px}';
+document.head.appendChild(CSS84);
 
 /* ---------- helpers ---------- */
 function findUser84(username){
