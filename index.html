@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796913593";
+var __BUILD__="b1796982831";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -12670,6 +12670,365 @@ try{
 }catch(e){}
 
 window.__sync83={place:placeChip83,slot:function(){return document.getElementById('syncSlot83');}};
+
+/* ==== _app84.js ==== */
+/* ================= build 84: دخول باسم مستخدم وباسورد ================= */
+var ITER84=120000;
+
+function b64e84(buf){
+  var b=new Uint8Array(buf),s='';
+  for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);
+  return btoa(s);
+}
+function b64d84(str){
+  var s=atob(str),b=new Uint8Array(s.length);
+  for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+  return b;
+}
+function subtle84(){
+  try{return !!(window.crypto&&crypto.subtle&&crypto.subtle.importKey&&crypto.subtle.deriveBits&&window.TextEncoder);}catch(e){return false;}
+}
+function pbkdf2_84(pass,saltB64,iter){
+  if(!subtle84())return Promise.reject(new Error('no-subtle'));
+  var enc=new TextEncoder();
+  return crypto.subtle.importKey('raw',enc.encode(String(pass)),{name:'PBKDF2'},false,['deriveBits'])
+    .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d84(saltB64),iterations:iter||ITER84,hash:'SHA-256'},k,256);})
+    .then(function(bits){return b64e84(bits);});
+}
+function newSalt84(){
+  var a=new Uint8Array(16);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);
+  else for(var i=0;i<16;i++)a[i]=Math.floor(Math.random()*256);
+  return b64e84(a);
+}
+function makeAuth84(pass){
+  var salt=newSalt84();
+  if(!subtle84())return Promise.resolve({v:1,alg:'SHA256-SALT',salt:salt,hash:sha256('aqrb2:'+salt+':'+String(pass))});
+  return pbkdf2_84(pass,salt,ITER84).then(function(h){return {v:2,alg:'PBKDF2-SHA256',iter:ITER84,salt:salt,hash:h};});
+}
+function checkAuth84(u,pass){
+  if(!u)return Promise.resolve(false);
+  var a=u.auth;
+  if(a&&a.v===2){
+    if(!subtle84())return Promise.reject(new Error('no-subtle'));
+    return pbkdf2_84(pass,a.salt,a.iter||ITER84).then(function(h){return h===a.hash;});
+  }
+  if(a&&a.v===1)return Promise.resolve(sha256('aqrb2:'+a.salt+':'+String(pass))===a.hash);
+  if(u.passHash&&hashPass(pass,u.salt)===u.passHash)return Promise.resolve(true);
+  if(u.pinHash&&hashPass(pass,u.salt)===u.pinHash)return Promise.resolve(true);
+  return Promise.resolve(false);
+}
+
+/* ---------- helpers ---------- */
+function findUser84(username){
+  var n=String(username||'').trim().toLowerCase();
+  if(!n)return null;
+  var l=userList();
+  for(var i=0;i<l.length;i++)if(String(l[i].username||'').trim().toLowerCase()===n)return l[i];
+  return null;
+}
+function hasLogin84(){
+  var l=userList();
+  for(var i=0;i<l.length;i++)if(String(l[i].username||'').trim()&&l[i].auth)return true;
+  return false;
+}
+function authErr84(t){
+  var e=document.getElementById('a84Err');
+  if(e)e.textContent=t||'';
+}
+function val84(id){return (($(id)||{}).value||'');}
+function checkPass84(p1,p2,errId){
+  var e=document.getElementById(errId||'a84Err');
+  function fail(t){if(e)e.textContent=t;return false;}
+  if(String(p1).length<6)return fail('الباسورد ٦ حروف على الأقل');
+  if(p1!==p2)return fail('تأكيد الباسورد مش مطابق');
+  return true;
+}
+
+/* ---------- screens ---------- */
+function lockHead84(sub){
+  return '<div class="lhead"><svg viewBox="0 0 24 24"><path d="M4.6 11h14.8c0 4.4-3.3 6.9-7.4 6.9S4.6 15.4 4.6 11z"/><path d="M12 17.9v2.5"/><path d="M8.9 20.4h6.2"/><path d="M15.1 19.6c-2.6 0-4.2.6-4.2 1.4s1.6 1.4 4.2 1.4"/><path d="M15.1 19.6c1.9 0 3-1.4 3-3.4 0-2.6-1.9-4.6-4.8-4.6-2.4 0-4.1 1.3-4.5 3.2"/></svg>'+
+    '<h2>أقرباذين</h2></div><div class="lsub">'+sub+'</div>';
+}
+function setupHtml84(){
+  return '<div class="lcard">'+lockHead84('أول تشغيل — اعمل حسابك: اسم مستخدم وباسورد. من بعده البرنامج هيسألهم كل مرة.')+
+    '<label for="s84User">اسم المستخدم</label><input class="txt" id="s84User" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="مثال: omar">'+
+    '<label for="s84Pass">الباسورد</label><input class="txt" id="s84Pass" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل">'+
+    '<label for="s84Pass2">تأكيد الباسورد</label><input class="txt" id="s84Pass2" type="password" autocomplete="new-password">'+
+    '<div class="lerr" id="a84Err"></div>'+
+    '<button class="lbtn" data-act="auth84-create">إنشاء الحساب</button>'+
+    '<div class="lsub" style="margin:12px 0 0;text-align:center;font-size:11.5px">الباسورد بيتخزن مشفّر (PBKDF2-SHA256 + ملح) — مفيش حد يقدر يقراه، ولا في النسخة الاحتياطية.</div>'+
+    '</div>';
+}
+function migrateHtml84(){
+  var l=userList();
+  var sel=LOCK70.sel||l[0].id;
+  var chips=l.map(function(u){
+    return '<button class="lu '+(u.id===sel?'on':'')+'" data-act="lock-pick70" data-id="'+u.id+'">'+esc(u.name||u.username||'مستخدم')+'<small>'+esc(roleOf(u).t)+'</small></button>';
+  }).join('');
+  return '<div class="lcard">'+lockHead84('البرنامج بقى بيدخل باسم مستخدم وباسورد. حدّد حسابك مرة واحدة: اكتب الـPIN أو الباسورد القديم، واختار اسم مستخدم وباسورد جديدين.')+
+    '<div class="lusers">'+chips+'</div>'+
+    '<label for="m84Old">الـPIN أو الباسورد القديم</label><input class="txt" id="m84Old" type="password" autocomplete="current-password">'+
+    '<label for="m84User">اسم المستخدم الجديد</label><input class="txt" id="m84User" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="مثال: omar">'+
+    '<label for="m84Pass1">الباسورد الجديد</label><input class="txt" id="m84Pass1" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل">'+
+    '<label for="m84Pass2">تأكيد الباسورد</label><input class="txt" id="m84Pass2" type="password" autocomplete="new-password">'+
+    '<div class="lerr" id="a84Err"></div>'+
+    '<button class="lbtn" data-act="auth84-migrate">تحويل الحساب</button>'+
+    '</div>';
+}
+function lockHtml84(){
+  var pre=String((db.meta&&db.meta.lastUsername)||'');
+  return '<div class="lcard">'+lockHead84('اكتب اسم المستخدم والباسورد.')+
+    '<label for="a84User">اسم المستخدم</label><input class="txt" id="a84User" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc(pre)+'" placeholder="اسم المستخدم">'+
+    '<label for="a84Pass">الباسورد</label><input class="txt" id="a84Pass" type="password" autocomplete="current-password">'+
+    '<div class="lerr" id="a84Err"></div>'+
+    '<button class="lbtn" data-act="lock-enter70">دخول</button>'+
+    '<button class="lsw" data-act="forgot84">نسيت الباسورد؟</button>'+
+    '</div>';
+}
+
+/* ---------- overrides ---------- */
+lockHtml70=function(){
+  var l=userList();
+  if(!l.length)return setupHtml84();
+  if(!hasLogin84())return migrateHtml84();
+  return lockHtml84();
+};
+
+var _lockShow84=lockShow70;
+lockShow70=function(){
+  try{db.currentUserId=null;save();}catch(e){}
+  var r=_lockShow84.apply(null,arguments);
+  var pre=String((db.meta&&db.meta.lastUsername)||'');
+  var f=pre?document.getElementById('a84Pass'):document.getElementById('a84User');
+  if(f)setTimeout(function(){try{f.focus();}catch(e){}},90);
+  return r;
+};
+
+lockSetupSave70=function(){
+  var un=String(val84('s84User')).trim();
+  var p1=val84('s84Pass'),p2=val84('s84Pass2');
+  authErr84('');
+  if(un.length<3){authErr84('اسم المستخدم ٣ حروف على الأقل');return;}
+  if(/\s/.test(un)){authErr84('اسم المستخدم من غير مسافات');return;}
+  if(findUser84(un)){authErr84('اسم المستخدم ده مستعمل');return;}
+  if(!checkPass84(p1,p2,'a84Err'))return;
+  var btn=document.querySelector('[data-act="auth84-create"]');
+  if(btn){btn.disabled=true;btn.textContent='بنجهّز الحساب…';}
+  makeAuth84(p1).then(function(auth){
+    var u={id:uid(),name:un,username:un,role:'owner',perms:{},maxDisc:100,salt:'',passHash:'',pinHash:'',auth:auth,at:todayISO()};
+    userList().push(u);
+    db.meta=db.meta||{};db.meta.lastUsername=un;
+    save();
+    if(window.__bk69)try{__bk69.snap('بعد إنشاء المالك');}catch(e){}
+    if(typeof audit==='function')audit('مستخدم جديد',un+' — مالك');
+    lockEnter70(u);
+  }).catch(function(){
+    if(btn){btn.disabled=false;btn.textContent='إنشاء الحساب';}
+    authErr84('مش عارف أشفر الباسورد على المتصفح ده');
+  });
+};
+
+lockTry70=function(){
+  if(!hasLogin84())return;
+  var un=String(val84('a84User')).trim();
+  var pass=val84('a84Pass');
+  authErr84('');
+  if(Date.now()<LOCK70.until){authErr84('استنى شوية وحاول تاني');return;}
+  if(!un){authErr84('اكتب اسم المستخدم');return;}
+  if(!pass){authErr84('اكتب الباسورد');return;}
+  var u=findUser84(un);
+  var btn=document.querySelector('[data-act="lock-enter70"]');
+  if(btn){btn.disabled=true;btn.textContent='بيدخل…';}
+  function done(ok){
+    if(btn){btn.disabled=false;btn.textContent='دخول';}
+    if(!ok){
+      LOCK70.attempts++;
+      if(LOCK70.attempts>=5){LOCK70.until=Date.now()+30000;LOCK70.attempts=0;authErr84('غلط ٥ مرات — استنى ٣٠ ثانية');}
+      else authErr84('اسم المستخدم أو الباسورد غلط ('+(5-LOCK70.attempts)+' محاولات فاضلة)');
+      if(typeof audit==='function')audit('محاولة دخول فاشلة',un);
+      var pi=document.getElementById('a84Pass');if(pi){pi.value='';try{pi.focus();}catch(e){}}
+      return;
+    }
+    db.meta=db.meta||{};db.meta.lastUsername=u.username||un;
+    if(!u.auth||u.auth.v!==2){
+      makeAuth84(pass).then(function(a){u.auth=a;save();}).catch(function(){});
+    }
+    lockEnter70(u);
+  }
+  checkAuth84(u,pass).then(done).catch(function(){
+    if(btn){btn.disabled=false;btn.textContent='دخول';}
+    authErr84('المتصفح ده مش بيدعم التشفير — افتح البرنامج من اللينك');
+  });
+};
+
+/* ---------- migration save ---------- */
+function migSave84(){
+  var l=userList(),sel=LOCK70.sel||(l[0]||{}).id,u=null;
+  l.forEach(function(x){if(x.id===sel)u=x;});
+  authErr84('');
+  if(!u){authErr84('اختار الحساب');return;}
+  var old=val84('m84Old'),un=String(val84('m84User')).trim(),p1=val84('m84Pass1'),p2=val84('m84Pass2');
+  if(!old){authErr84('اكتب الـPIN أو الباسورد القديم');return;}
+  if(un.length<3){authErr84('اسم المستخدم ٣ حروف على الأقل');return;}
+  if(/\s/.test(un)){authErr84('اسم المستخدم من غير مسافات');return;}
+  var other=findUser84(un);
+  if(other&&other.id!==u.id){authErr84('اسم المستخدم ده مستعمل');return;}
+  if(!checkPass84(p1,p2,'a84Err'))return;
+  checkAuth84(u,old).then(function(ok){
+    if(!ok){authErr84('الـPIN أو الباسورد القديم غلط');return;}
+    return makeAuth84(p1).then(function(auth){
+      u.username=un;u.auth=auth;
+      if(!u.name||u.name==='مستخدم')u.name=un;
+      db.meta=db.meta||{};db.meta.lastUsername=un;
+      save();
+      if(typeof audit==='function')audit('تحويل الحساب','اسم مستخدم وباسورد');
+      lockEnter70(u);
+    });
+  }).catch(function(){authErr84('مش عارف أشفر الباسورد على المتصفح ده');});
+}
+
+/* ---------- change password (settings) ---------- */
+function pwSheet84(){
+  var u=currentUser();
+  if(!u){toast('لازم تدخل الأول');return;}
+  openSheet('تغيير الباسورد',
+    '<div class="card"><label class="f" for="pwOld84">الباسورد الحالي</label><input class="field" id="pwOld84" type="password" autocomplete="current-password">'+
+    '<div style="margin-top:10px"><label class="f" for="pwNew84">الباسورد الجديد</label><input class="field" id="pwNew84" type="password" autocomplete="new-password"></div>'+
+    '<div style="margin-top:10px"><label class="f" for="pwNew84b">تأكيد الباسورد الجديد</label><input class="field" id="pwNew84b" type="password" autocomplete="new-password"></div>'+
+    '<div class="lerr" id="pwErr84" style="color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:8px;text-align:center"></div>'+
+    '<p class="small muted" style="margin:8px 0 0">مفيش استرجاع لو نسيته — الحل الوحيد نسخة احتياطية.</p></div>'+
+    '<button class="btn primary wide" data-act="auth84-pw" style="margin-bottom:22px">حفظ الباسورد الجديد</button>');
+}
+function pwSave84(){
+  var u=currentUser();
+  var e=document.getElementById('pwErr84');
+  function fail(t){if(e)e.textContent=t;}
+  if(!u){closeSheet();return;}
+  var old=val84('pwOld84'),p1=val84('pwNew84'),p2=val84('pwNew84b');
+  if(!old){fail('اكتب الباسورد الحالي');return;}
+  if(String(p1).length<6){fail('الباسورد الجديد ٦ حروف على الأقل');return;}
+  if(p1!==p2){fail('التأكيد مش مطابق');return;}
+  checkAuth84(u,old).then(function(ok){
+    if(!ok){fail('الباسورد الحالي غلط');return;}
+    return makeAuth84(p1).then(function(auth){
+      u.auth=auth;u.passHash='';u.pinHash='';
+      save();
+      if(typeof audit==='function')audit('تغيير باسورد',u.name||u.username||'');
+      closeSheet();
+      toast('اتغير الباسورد');
+    });
+  }).catch(function(){fail('مش عارف أشفر الباسورد');});
+}
+
+/* ---------- forgot password ---------- */
+function forgotSheet84(){
+  openSheet('نسيت الباسورد',
+    '<div class="card"><p class="small" style="margin:0 0 8px">مفيش استرجاع للباسورد ولا باب خلفي — الباسورد مشفّر ومحدش يقدر يرجّعه.</p>'+
+    '<p class="small muted" style="margin:0 0 10px">الحل: ترجّع نسخة احتياطية من ملف JSON كنت نزّلتها من الإعدادات. البيانات بترجع زي ما هي، وتدخل بباسورد الحساب اللي في النسخة.</p>'+
+    '<button class="btn primary wide" data-act="forgot84-import">استرجاع من نسخة احتياطية</button></div>');
+}
+function forgotImport84(){
+  var inp=document.createElement('input');
+  inp.type='file';inp.accept='application/json,.json';inp.style.display='none';
+  document.body.appendChild(inp);
+  inp.addEventListener('change',function(){
+    var f=inp.files&&inp.files[0];
+    if(!f){if(inp.parentNode)inp.parentNode.removeChild(inp);return;}
+    var fr=new FileReader();
+    fr.onload=function(){
+      var d=null;
+      try{d=JSON.parse(fr.result);}catch(e){}
+      if(!d||!Array.isArray(d.items)){toast('الملف مش نسخة صالحة');if(inp.parentNode)inp.parentNode.removeChild(inp);return;}
+      ['items','batches','sales','purchases','suppliers','customers','payments','cash','shifts'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[];});
+      if(!d.settings)d.settings={minMargin:15,pharmacy:'',address:'',phone:''};
+      if(!d.seq)d.seq={sale:1,pur:1};
+      if(!d.draft)d.draft=[];
+      d.currentUserId=null;
+      db=d;save();
+      if(typeof bkPending!=='undefined')bkPending=null;
+      try{closeSheet();}catch(e){}
+      lockShow70();
+      toast('اترجع البيانات — ادخل بباسورد الحساب اللي في النسخة');
+    };
+    fr.readAsText(f);
+    if(inp.parentNode)inp.parentNode.removeChild(inp);
+  });
+  inp.click();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(a==='auth84-create'){e.preventDefault();lockSetupSave70();return;}
+  if(a==='auth84-migrate'){e.preventDefault();migSave84();return;}
+  if(a==='auth84-pw'){e.preventDefault();pwSave84();return;}
+  if(a==='forgot84'){e.preventDefault();forgotSheet84();return;}
+  if(a==='forgot84-import'){e.preventDefault();forgotImport84();return;}
+  if(a==='pw-open84'){e.preventDefault();pwSheet84();return;}
+  if(a==='pw-save84'){e.preventDefault();pwSave84();return;}
+},true);
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;
+  var t=e.target&&e.target.id;
+  if(t==='s84User'||t==='s84Pass'||t==='s84Pass2'){e.preventDefault();lockSetupSave70();return;}
+  if(t==='a84User'||t==='a84Pass'){e.preventDefault();lockTry70();return;}
+  if(t==='m84Old'||t==='m84User'||t==='m84Pass1'||t==='m84Pass2'){e.preventDefault();migSave84();return;}
+  if(t==='pwOld84'||t==='pwNew84'||t==='pwNew84b'){e.preventDefault();pwSave84();return;}
+},true);
+
+/* settings: add the change-password button */
+var _settings84=settingsSheet;
+settingsSheet=function(){
+  var r=_settings84.apply(null,arguments);
+  var card=document.getElementById('sheetCard');
+  if(card&&!document.getElementById('pwBtn84')){
+    var b=document.createElement('button');
+    b.id='pwBtn84';b.className='btn ghost wide';b.setAttribute('data-act','pw-open84');
+    b.textContent='تغيير باسوردي';b.style.marginBottom='14px';
+    var ub=card.querySelector('[data-act="users-open"]');
+    if(ub&&ub.parentNode)ub.parentNode.insertBefore(b,ub.nextSibling);else card.appendChild(b);
+  }
+  return r;
+};
+
+/* users created from settings get PBKDF2 too */
+var _userSave84=userSave;
+userSave=function(){
+  var before=userList().length;
+  var p=val84('uPass');
+  var r=_userSave84.apply(null,arguments);
+  var l=userList();
+  if(l.length>before){
+    var u=l[l.length-1];
+    if(p&&String(p).length>=4){
+      makeAuth84(p).then(function(a){u.auth=a;u.passHash='';save();}).catch(function(){});
+    }
+  }
+  return r;
+};
+var _userPassSave84=userPassSave;
+userPassSave=function(id){
+  var p=val84('npPass');
+  var r=_userPassSave84.apply(null,arguments);
+  var u=null;userList().forEach(function(x){if(x.id===id)u=x;});
+  if(u&&p&&String(p).length>=4){
+    makeAuth84(p).then(function(a){u.auth=a;u.passHash='';save();}).catch(function(){});
+  }
+  return r;
+};
+
+/* boot: re-render the lock with the new screens */
+if(LOCK70.locked)lockShow70();
+
+window.__auth84={
+  hash:function(p){return makeAuth84(p);},
+  check:function(un,p){return checkAuth84(findUser84(un),p);},
+  users:function(){return userList().map(function(u){return {id:u.id,name:u.name,username:u.username,auth:u.auth?u.auth.alg:null};});},
+  screen:function(){var l=userList();return !l.length?'setup':(!hasLogin84()?'migrate':'lock');},
+  show:function(){lockShow70();}
+};
 
 /* ==== _app3.js ==== */
 
