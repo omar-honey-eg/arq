@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797022105";
+var __BUILD__="b1797031176";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16193,6 +16193,118 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return res;
   };
   window.__cat116={CATS:CATS};
+})();
+
+/* ==== _app117.js ==== */
+/* ================= build 117: سعر الشراء بعد الخصم + أسعار الشريط والوحدة المربوطة ================= */
+(function(){
+  window.__m117=1;
+  function num(v){var n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0;}
+  function r2(n){return Math.round((Number(n)||0)*100)/100;}
+  function el(id){return document.getElementById(id);}
+  function boxCounts(){
+    var perBox=Math.max(1,parseInt((el('perBoxIn')||{}).value||'1',10)||1);
+    var perStrip=Math.max(0,parseInt((el('perStripIn')||{}).value||'0',10)||0);
+    return {perBox:perBox,perStrip:perStrip};
+  }
+  function autoPrices(){
+    var auto=el('auto117'); if(!auto||!auto.checked)return;
+    var box=num((el('pBoxIn')||{}).value);
+    var c=boxCounts();
+    var strip=c.perStrip>0?r2(box/c.perBox):0;
+    var unit=c.perStrip>0?r2(box/(c.perBox*c.perStrip)):r2(box/c.perBox);
+    var s=el('pStripIn'),u=el('pUnitIn');
+    if(s)s.value=strip||'';
+    if(u)u.value=unit||'';
+    var hint=el('calc117');
+    if(hint)hint.textContent='العلبة '+box+' ج.م = '+(c.perBox)+' شريط × '+c.perStrip+' وحدة · الشريط '+strip+' ج.م · الوحدة '+unit+' ج.م';
+  }
+  function recalcNet(fromWhat){
+    var g=num((el('costGross117')||{}).value);
+    var d=num((el('costDisc117')||{}).value);
+    var n=num((el('costNet117')||{}).value);
+    if(fromWhat==='net'){
+      if(d>=100){ d=0; if(el('costDisc117'))el('costDisc117').value='0'; }
+      g=d>0?r2(n/(1-d/100)):n;
+      if(el('costGross117'))el('costGross117').value=g||'';
+    }else{
+      n=r2(g*(1-d/100));
+      if(el('costNet117'))el('costNet117').value=n||'';
+    }
+    var t=el('costHint117');
+    if(t)t.textContent='الخصم '+r2(g-n)+' ج.م على العلبة';
+  }
+  function block(){
+    var s='<div id="buy117" class="card" style="margin-top:10px;padding:12px">'+
+      '<b style="font-size:13px">سعر الشراء</b>'+
+      '<div class="small muted" style="margin-top:2px">اكتب السعر قبل الخصم والنسبة، والصافي بيتحسب لوحده — أو العكس.</div>'+
+      '<div class="two" style="margin-top:8px">'+
+        '<div><label class="f">قبل الخصم (ج.م)</label><input class="field" id="costGross117" type="number" inputmode="decimal" min="0" step="0.25"></div>'+
+        '<div><label class="f">الخصم %</label><input class="field" id="costDisc117" type="number" inputmode="decimal" min="0" max="100" step="1" value="0"></div>'+
+      '</div>'+
+      '<div style="margin-top:8px"><label class="f">الصافي بعد الخصم (ج.م)</label>'+
+      '<input class="field" id="costNet117" type="number" inputmode="decimal" min="0" step="0.25" style="font-weight:800;font-size:16px"></div>'+
+      '<div class="small muted" id="costHint117" style="margin-top:4px"></div>'+
+      '</div>'+
+      '<div class="card" style="margin-top:10px;padding:12px">'+
+      '<b style="font-size:13px">تقسيم العلبة</b>'+
+      '<div class="two" style="margin-top:8px">'+
+        '<div><label class="f">شرايط في العلبة</label><input class="field" id="perBoxIn" type="number" inputmode="numeric" min="1" step="1" value="1"></div>'+
+        '<div><label class="f">وحدات في الشريط</label><input class="field" id="perStripIn" type="number" inputmode="numeric" min="0" step="1" value="10"></div>'+
+      '</div>'+
+      '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px">'+
+        '<input type="checkbox" id="auto117" checked> احسب سعر الشريط والوحدة تلقائي من سعر العلبة</label>'+
+      '<div class="small muted" id="calc117" style="margin-top:6px"></div>'+
+      '</div>';
+    return s;
+  }
+  var _itemForm117=itemForm;
+  itemForm=function(item){
+    _itemForm117.apply(null,arguments);
+    setTimeout(function(){
+      var card=document.getElementById('sheetCard'); if(!card)return;
+      var host=card.querySelector('.card')||card;
+      var it=item?itemById(item.id):null;
+      var x=(it&&it.x104)||{};
+      var adv=document.getElementById('adv116');
+      var holder=document.createElement('div');
+      holder.innerHTML=block();
+      if(adv)adv.insertBefore(holder,adv.firstChild); else host.appendChild(holder);
+      var g=el('costGross117'),d=el('costDisc117'),n=el('costNet117');
+      var gross=x.costGross||'', disc=x.costDisc||0, net=x.costNet||'';
+      if(g)g.value=gross===''?'':gross;
+      if(d)d.value=disc;
+      if(n)n.value=net===''?'':net;
+      if(gross===''&&it){
+        try{ var lc=round2(latestCost(it.id)*unitsPerBox(it)); if(lc>0){ g.value=lc; n.value=lc; } }catch(e){}
+      }
+      if(g)g.addEventListener('input',function(){recalcNet('gross');});
+      if(d)d.addEventListener('input',function(){recalcNet('gross');});
+      if(n)n.addEventListener('input',function(){recalcNet('net');});
+      ['pBoxIn','perBoxIn','perStripIn'].forEach(function(id){
+        var e2=el(id); if(e2)e2.addEventListener('input',autoPrices);
+      });
+      var a=el('auto117'); if(a)a.addEventListener('change',autoPrices);
+      recalcNet('gross'); autoPrices();
+    },260);
+  };
+  var _save117=saveItem;
+  saveItem=function(editId){
+    var res=_save117.apply(null,arguments);
+    try{
+      var it=editId?itemById(editId):(db.items.length?db.items[db.items.length-1]:null);
+      if(it){
+        it.x104=it.x104||{};
+        it.x104.costGross=num((el('costGross117')||{}).value);
+        it.x104.costDisc=num((el('costDisc117')||{}).value);
+        it.x104.costNet=num((el('costNet117')||{}).value);
+        it.x104.auto117=!!(el('auto117')&&el('auto117').checked);
+        save();
+      }
+    }catch(e){}
+    return res;
+  };
+  window.__buy117={net:recalcNet,auto:autoPrices};
 })();
 
 /* ==== _app3.js ==== */
