@@ -7601,7 +7601,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796999165";
+var __BUILD__="b1796999344";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -14291,6 +14291,101 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   setInterval(hint,1200);
   setTimeout(hint,800);
   window.__keys98={help:help98,map:MAP.map(function(m){return m.k+':'+m.t;})};
+})();
+
+/* ==== _app99.js ==== */
+/* ================= build 99: نسخة يومية + استرجاع من ملف ================= */
+(function(){
+  try{ BK69.MAX=30; BK69.everyMs=24*60*60*1000; }catch(e){}
+  var CAP99=200*1024*1024;
+  function trim99(){
+    try{
+      return bkList69().then(function(l){
+        var total=0;for(var i=0;i<l.length;i++)total+=(l[i].size||0);
+        var dels=[],j=l.length-1;
+        while(total>CAP99&&j>=0){ total-=(l[j].size||0); dels.push(bkDel69(l[j].id)); j--; }
+        return Promise.all(dels);
+      });
+    }catch(e){ return Promise.resolve(); }
+  }
+  try{ var _snap99=bkSnap69; bkSnap69=function(r){ return _snap99(r).then(function(rec){ return trim99().then(function(){return rec;}); }); }; }catch(e){}
+  function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  function lastAuto(){
+    try{ return db.meta&&db.meta.autoBkAt?new Date(db.meta.autoBkAt):null; }catch(e){ return null; }
+  }
+  function kb(n){ if(!n&&n!==0)return '—'; if(n<1024)return n+' بايت'; if(n<1048576)return Math.round(n/1024)+' ك.ب'; return (n/1048576).toFixed(1)+' م.ب'; }
+  function dbSize(){ try{ return new Blob([JSON.stringify(db)]).size; }catch(e){ try{return JSON.stringify(db).length;}catch(_){return 0;} } }
+  function card(){
+    var w=document.createElement('div');
+    w.id='bk99'; w.className='card';
+    w.style.cssText='padding:14px 16px;display:flex;flex-direction:column;gap:8px;margin-top:12px';
+    var la=lastAuto();
+    w.innerHTML='<div style="font-weight:700;font-size:14px">النسخة الاحتياطية اليومية</div>'+
+      '<div style="font-size:12.5px;color:#475569">آخر نسخة على الجهاز: <b>'+(la?la.toLocaleString('ar-EG'):'لسه مفيش')+'</b> — بيتحفظ آخر ٣٠ نسخة وبيتمسح الأقدم لوحده.</div>'+
+      '<div style="font-size:12.5px;color:#475569">حجم بياناتك دلوقتي: <b id="bkSz99">'+kb(dbSize())+'</b></div>'+
+      '<div style="display:flex;gap:8px">'+
+        '<button id="bkDl99" class="btn wide">نزّل نسخة</button>'+
+        '<button id="bkRs99" class="btn ghost wide">رجّع من نسخة</button>'+
+      '</div>'+
+      '<input id="bkFile99" type="file" accept="application/json,.json" style="display:none">';
+    return w;
+  }
+  function place(){
+    var a=document.getElementById('lic96')||document.getElementById('sup93');
+    if(!a||document.getElementById('bk99'))return;
+    var c=card();
+    a.parentNode.insertBefore(c,a);
+    c.querySelector('#bkDl99').onclick=function(){
+      try{
+        var data=JSON.stringify(db);
+        var blob=new Blob([data],{type:'application/json'});
+        var a2=document.createElement('a');
+        a2.href=URL.createObjectURL(blob);
+        a2.download='agzakhana-backup-'+today()+'.json';
+        document.body.appendChild(a2);a2.click();a2.remove();
+        setTimeout(function(){URL.revokeObjectURL(a2.href);},4000);
+        toast('اتنزلت النسخة على جهازك');
+      }catch(e){ __err94('نسخة احتياطية'); }
+    };
+    c.querySelector('#bkRs99').onclick=function(){ c.querySelector('#bkFile99').click(); };
+    c.querySelector('#bkFile99').onchange=function(ev){
+      var f=ev.target.files&&ev.target.files[0]; if(!f)return;
+      var rd=new FileReader();
+      rd.onload=function(){
+        try{
+          var obj=JSON.parse(rd.result);
+          if(!obj||!obj.items||!obj.sales)throw new Error('bad');
+          if(!confirm('هيتم استبدال البيانات الحالية بالنسخة دي. متأكد؟'))return;
+          db=obj;
+          try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+          try{if(typeof save==='function')save();}catch(e){}
+          toast('اترجعت النسخة — البرنامج هيعيد التحميل');
+          setTimeout(function(){location.reload();},900);
+        }catch(e){ __err94('الملف مش نسخة صالحة'); }
+      };
+      rd.readAsText(f);
+    };
+  }
+  function syncWarn(){
+    var st=null;
+    try{ st=JSON.parse(localStorage.getItem('arq.sync.v1')||'null'); }catch(e){}
+    var last=st&&st.lastSync?new Date(st.lastSync).getTime():null;
+    var days=last?Math.floor((Date.now()-last)/86400000):null;
+    var old=document.getElementById('syncwarn99');
+    if(last&&days<30){ if(old)old.remove(); return; }
+    if(old){old.textContent='البيانات على الجهاز بس، مفيش نسخة على السحابة'+(days!==null?' (آخر مزامنة من '+days+' يوم)':'');return;}
+    var d=document.createElement('div');
+    d.id='syncwarn99';
+    d.style.cssText='background:#fffbeb;color:#92400e;font-size:12px;font-weight:700;padding:6px 12px;border-radius:10px;margin:6px 0;text-align:center';
+    d.textContent='البيانات على الجهاز بس، مفيش نسخة على السحابة'+(days!==null?' (آخر مزامنة من '+days+' يوم)':'');
+    var v=document.getElementById('view');
+    if(v&&v.parentNode)v.parentNode.insertBefore(d,v);
+  }
+  try{new MutationObserver(place).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  document.addEventListener('DOMContentLoaded',function(){place();});
+  setTimeout(function(){place();syncWarn();},1200);
+  setInterval(syncWarn,60000);
+  window.__bk99={size:dbSize,max:function(){try{return BK69.MAX;}catch(e){return 0;}},warn:syncWarn};
 })();
 
 /* ==== _app3.js ==== */
