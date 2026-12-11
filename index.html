@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797001964";
+var __BUILD__="b1797010698";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -14569,6 +14569,137 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       return;
     }
   },true);
+})();
+
+/* ==== _app102.js ==== */
+/* ================= build 102: عكس فاتورة / إعادة فتح فاتورة ================= */
+(function(){
+  function linesLeft101(s){
+    var out=[];
+    (s.lines||[]).forEach(function(l,idx){
+      var avail=Math.max(0,(Number(l.units)||0)-retUnitsOf(s.id,idx));
+      if(avail>0)out.push({idx:idx,line:l,units:avail});
+    });
+    return out;
+  }
+  function isReversed101(s){
+    if(s.reversed101)return true;
+    return linesLeft101(s).length===0 && (Number(s.returnedTotal)||0)>0;
+  }
+  /* عكس كامل: بيرجّع البضاعة للدفعات ويسجل مرتجع على نفس الفاتورة (مفيش حذف) */
+  function reverse101(s,mode){
+    var left=linesLeft101(s);
+    if(!left.length)return null;
+    var lines=[],total=0,costBack=0;
+    left.forEach(function(x){
+      var l=x.line, it=itemById(l.itemId)||{};
+      var f=unitFactor(it,l.unit||'box');
+      var q=Math.floor(x.units/f);
+      var units=Math.round(q*f);
+      if(units<=0){ q=x.units; units=x.units; }
+      var amount=round2(q*(Number(l.price)||0)*discFactor(s));
+      var share=(Number(l.units)||0)?units/(Number(l.units)||1):0;
+      var cost=round2((Number(l.cost)||0)*share);
+      restockLine(l,units,it);
+      lines.push({idx:x.idx,itemId:l.itemId,name:l.name,unit:l.unit||'box',unitLabel:l.unitLabel||'',qty:q,units:units,price:Number(l.price)||0,amount:amount,cost:cost});
+      total+=amount;costBack+=cost;
+    });
+    var refund=round2(total);
+    var toCash=refund;
+    if(mode==='credit'&&s.customerId){
+      var dueNow=Number(s.due)||0, use=Math.min(dueNow,refund);
+      s.due=round2(dueNow-use); toCash=round2(refund-use);
+    } else if(mode==='none'){ toCash=0; }
+    var at=new Date().toISOString();
+    if(toCash>0)db.cash.push({id:uid(),at:at,dir:'out',amount:toCash,kind:'return',ref:'عكس فاتورة #'+s.no});
+    s.profit=round2((Number(s.profit)||0)-(refund-costBack));
+    s.returnedTotal=round2((Number(s.returnedTotal)||0)+refund);
+    var c=s.customerId?custById(s.customerId):null;
+    var rec={id:uid(),no:retNextNo(),at:at,kind:'sale',saleId:s.id,saleNo:s.no,
+      customerId:s.customerId||null,customerName:c?c.name:'',lines:lines,total:refund,
+      mode:(mode==='credit'?'credit':'cash'),cash:round2(toCash),credit:round2(refund-toCash),
+      reverse101:true};
+    retList().push(rec);
+    if(!linesLeft101(s).length)s.reversed101=true;
+    save();
+    return rec;
+  }
+  window.__rev102={item:function(n){var a=(db.items||[]).filter(function(i){return (i.en||'').toUpperCase().indexOf(String(n).toUpperCase())>-1||(i.name||'').indexOf(n)>-1;});return a.length?a[0].id:null;},list:function(){return (db.sales||[]).map(function(s){return {id:s.id,no:s.no,total:s.total,rev:!!s.reversed101,ret:Number(s.returnedTotal)||0};});},stock:function(id){try{return qtyOf(id);}catch(e){return -1;}},cash:function(){return (db.cash||[]).length;},returns:function(){return (db.returns||[]).length;},reverse:reverse101,left:function(id){var s=saleById(id);return s?linesLeft101(s).length:-1;},isReversed:function(id){var s=saleById(id);return s?isReversed101(s):null;}};
+
+  function row101(s){
+    var rev=isReversed101(s);
+    var c=s.customerId?custById(s.customerId):null;
+    return '<div class="card" style="padding:10px 12px;margin-bottom:8px'+(rev?';opacity:.6':'')+'">'+
+      '<div class="row" style="margin:0"><b dir="ltr">#'+esc(String(s.no))+'</b>'+
+      '<span class="spacer"></span><b>'+money(s.total)+' ج.م</b></div>'+
+      '<div class="small muted" style="margin-top:2px">'+esc(fmtDate(String(s.at).slice(0,10)))+' · '+esc(fmtTime(s.at))+' · '+esc(c?c.name:'عميل نقدي')+
+      (rev?' · <b style="color:#b91c1c">معكوسة</b>':'')+'</div>'+
+      (rev?'':'<div class="two" style="margin-top:8px">'+
+        '<button class="btn ghost" data-act="inv-reopen101" data-id="'+esc(s.id)+'">فتح للتعديل</button>'+
+        '<button class="btn ghost" data-act="inv-reverse101" data-id="'+esc(s.id)+'" style="color:#b91c1c">عكس الفاتورة</button>'+
+      '</div>')+
+    '</div>';
+  }
+  function sheet101(){
+    var list=(db.sales||[]).slice().reverse().slice(0,40);
+    var h='<input id="invQ101" placeholder="رقم الفاتورة أو اسم العميل" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:12px;padding:10px;font-family:inherit;margin-bottom:10px">'+
+      '<div id="invList101">'+(list.length?list.map(row101).join(''):'<p class="small muted">مفيش فواتير لسه.</p>')+'</div>';
+    openSheet('عكس أو فتح فاتورة',h);
+    setTimeout(function(){
+      var q=document.getElementById('invQ101');
+      if(!q)return;
+      q.addEventListener('input',function(){
+        var v=q.value.trim().toLowerCase();
+        var rows=list.filter(function(s){
+          var c=s.customerId?custById(s.customerId):null;
+          return !v||String(s.no).indexOf(v)>-1||(c&&c.name.toLowerCase().indexOf(v)>-1);
+        });
+        var box=document.getElementById('invList101');
+        if(box)box.innerHTML=rows.length?rows.map(row101).join(''):'<p class="small muted">مفيش نتائج.</p>';
+      });
+    },80);
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('[data-act]'):null;
+    if(!el)return;
+    var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
+    if(act==='inv-open101'){ e.preventDefault(); sheet101(); return; }
+    if(act==='inv-reverse101'){
+      e.preventDefault();e.stopPropagation();
+      var s=saleById(id); if(!s)return;
+      if(!confirm('عكس الفاتورة #'+s.no+'؟ البضاعة هترجع للمخزون وهيتسجل مرتجع بقيمتها، والفاتورة تفضل في السجل.'))return;
+      var rec=reverse101(s,(s.payType==='credit'&&s.customerId)?'credit':'cash');
+      if(rec){ try{toast('اتعكست الفاتورة #'+s.no+' — مرتجع #'+rec.no+' بقيمة '+money(rec.total)+' ج.م');}catch(_){} }
+      closeSheet(); render();
+      return;
+    }
+    if(act==='inv-reopen101'){
+      e.preventDefault();e.stopPropagation();
+      var s2=saleById(id); if(!s2)return;
+      if(!confirm('فتح الفاتورة #'+s2.no+' للتعديل؟ هتتعكس الأول وتتحول لفاتورة جديدة في الشاشة.'))return;
+      var rec2=reverse101(s2,(s2.payType==='credit'&&s2.customerId)?'credit':'cash');
+      ui.cart=(s2.lines||[]).map(function(l){return {itemId:l.itemId,qty:l.qty,unit:l.unit||'box',batchId:(l.used&&l.used[0])?l.used[0].batchId:null};});
+      if(s2.customerId)ui.posCustomer=s2.customerId;
+      db.draft=ui.cart; save();
+      closeSheet(); route='pos'; render();
+      try{toast('الفاتورة #'+s2.no+' اتفتحت للتعديل — عدّل واحفظ');}catch(_){}
+      return;
+    }
+  },true);
+
+  /* زرار في شاشة البيع */
+  function inject(){
+    try{
+      var anchor=document.querySelector('[data-act="pos-new"]')||document.querySelector('[data-act="pay"]')||document.querySelector('[data-act="pos-clear"]');
+      if(!anchor||document.getElementById('invOpen102'))return;
+      var b=document.createElement('button');
+      b.id='invOpen102'; b.className='btn ghost'; b.setAttribute('data-act','inv-open101');
+      b.textContent='عكس / فتح فاتورة';
+      anchor.parentNode.insertBefore(b,anchor.nextSibling);
+    }catch(e){}
+  }
+  try{new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setTimeout(inject,900);
 })();
 
 /* ==== _app3.js ==== */
