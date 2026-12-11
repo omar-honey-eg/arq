@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797021841";
+var __BUILD__="b1797022105";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16110,6 +16110,89 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   st.textContent='#view .code115{font-variant-numeric:tabular-nums}';
   document.head.appendChild(st);
   window.__code115={next:nextNum,migrate:migrateNums,tag:tagCart,openCard:function(id){var it=id?itemById(id):db.items[0];if(it)itemForm(it);}};
+})();
+
+/* ==== _app116.js ==== */
+/* ================= build 116: كارت الصنف المبسّط + التصنيف ================= */
+(function(){
+  window.__m116=1;
+  var CATS=['دواء','محلي','توافق عام'];
+  function addCat(card,it){
+    if(!card||document.getElementById('cat116'))return;
+    var host=card.querySelector('.card')||card;
+    var wrap=document.createElement('div');
+    wrap.id='cat116';
+    wrap.style.cssText='margin-top:8px';
+    var cur=it&&it.x104&&it.x104.cat2?it.x104.cat2:'دواء';
+    wrap.innerHTML='<label class="f">التصنيف</label>'+
+      '<select class="field" id="catSel116">'+CATS.map(function(c){
+        return '<option value="'+c+'"'+(c===cur?' selected':'')+'>'+c+'</option>';
+      }).join('')+'</select>'+
+      '<p class="small muted" style="margin:4px 0 0">بيحدد فئة التسعير: دواء / محلي / توافق عام.</p>';
+    var codeIn=document.getElementById('codeIn');
+    var anchor=codeIn?(codeIn.closest('div')||codeIn):null;
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor.nextSibling);
+    else host.appendChild(wrap);
+  }
+  function collapse(card){
+    if(!card||document.getElementById('advBtn116'))return;
+    var adv=document.createElement('div');
+    adv.id='adv116';
+    adv.style.cssText='display:none;margin-top:10px';
+    var moved=0;
+    ['x104','bcs114'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el){ adv.appendChild(el); moved++; }
+    });
+    ['perStripIn','perBoxIn','minIn'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(!el)return;
+      var holder=el.closest('div')||el;
+      if(holder&&holder.parentNode){ adv.appendChild(holder); moved++; }
+    });
+    [].slice.call(card.querySelectorAll('.two')).forEach(function(t){
+      if(!t.children.length||(t.innerText||'').trim()==='')t.style.display='none';
+    });
+    if(!moved)return;
+    var btn=document.createElement('button');
+    btn.id='advBtn116'; btn.type='button'; btn.className='btn ghost wide';
+    btn.style.cssText='margin-top:12px;font-size:13px';
+    btn.textContent='متقدم ▾';
+    btn.onclick=function(){
+      var open=adv.style.display!=='none';
+      adv.style.display=open?'none':'block';
+      btn.textContent=open?'متقدم ▾':'متقدم ▴';
+      if(!open&&adv.scrollIntoView)try{adv.scrollIntoView({block:'nearest'});}catch(e){}
+    };
+    var host=card.querySelector('.card')||card;
+    host.appendChild(btn);
+    host.appendChild(adv);
+  }
+  var _itemForm116=itemForm;
+  itemForm=function(item){
+    _itemForm116.apply(null,arguments);
+    setTimeout(function(){
+      var card=document.getElementById('sheetCard');
+      if(!card)return;
+      var it=item?itemById(item.id):null;
+      addCat(card,it);
+      collapse(card);
+    },200);
+  };
+  var _saveItem116=saveItem;
+  saveItem=function(editId){
+    var sel=document.getElementById('catSel116');
+    var cat=sel?sel.value:'';
+    var res=_saveItem116.apply(null,arguments);
+    if(cat){
+      try{
+        var it=editId?itemById(editId):(db.items.length?db.items[db.items.length-1]:null);
+        if(it){ it.x104=it.x104||{}; it.x104.cat2=cat; save(); }
+      }catch(e){}
+    }
+    return res;
+  };
+  window.__cat116={CATS:CATS};
 })();
 
 /* ==== _app3.js ==== */
