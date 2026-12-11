@@ -1,5 +1,5 @@
 /* أقرباذين — service worker (نسخة الاستقرار: شبكة أولًا والكاش للطوارئ) */
-var CACHE='aqr-shell-safe3';
+var CACHE='aqr-shell-safe4';
 var SHELL=['./index.html','./pharmacy.html','./pharmacy.webmanifest','./drugs.json'];
 
 self.addEventListener('install',function(e){
