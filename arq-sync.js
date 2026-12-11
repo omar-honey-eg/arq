@@ -97,6 +97,56 @@
     if (log.length > 200) log = log.slice(-120);
     wr(K.log, log);
   }
+
+  // ---------------- عرض الرسائل على الشاشة ----------------
+  // أي خطأ في الدخول لازم يبان قدام المستخدم، مش يتبلّع.
+  function whenBody(fn) {
+    if (document.body) { fn(); return; }
+    document.addEventListener('DOMContentLoaded', function () { try { fn(); } catch (e) {} });
+  }
+
+  function banner(msg, kind) {
+    whenBody(function () {
+      try {
+        var id = 'arqSyncBanner';
+        var el = document.getElementById(id);
+        if (!el) {
+          el = document.createElement('div');
+          el.id = id;
+          el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:100001;background:#fdecea;color:#a11712;' +
+            'border:1px solid #f5c2bd;border-radius:12px;padding:10px 12px;font:600 13px/1.5 system-ui,sans-serif;' +
+            'direction:rtl;text-align:right;box-shadow:0 4px 16px rgba(0,0,0,.2);max-height:55%;overflow:auto';
+          var x = document.createElement('button');
+          x.type = 'button';
+          x.textContent = '×';
+          x.setAttribute('aria-label', 'إغلاق');
+          x.style.cssText = 'float:left;border:0;background:transparent;font-size:22px;line-height:1;color:inherit;cursor:pointer';
+          x.onclick = function () { try { el.remove(); } catch (e) {} };
+          el.appendChild(x);
+          var tx = document.createElement('div');
+          tx.id = id + 'Txt';
+          el.appendChild(tx);
+          document.body.appendChild(el);
+        }
+        var t = document.getElementById(id + 'Txt');
+        if (t) { t.textContent = String(msg); }
+        if (kind === 'ok') {
+          el.style.background = '#e6f4ea'; el.style.color = '#12602b'; el.style.borderColor = '#b7e1c3';
+          setTimeout(function () { try { if (el && el.parentNode) { el.remove(); } } catch (e) {} }, 6000);
+        } else {
+          el.style.background = '#fdecea'; el.style.color = '#a11712'; el.style.borderColor = '#f5c2bd';
+        }
+      } catch (e) {}
+    });
+  }
+
+  function showAuth(msg, kind) {
+    note('auth', msg);
+    if (kind === 'ok') { state.lastAuthError = ''; } else { state.lastAuthError = String(msg).slice(0, 300); }
+    saveState();
+    banner(msg, kind);
+    try { paint(); } catch (e) {}
+  }
   function saveState() { wr(K.state, state); }
   function saveAuth() { wr(K.auth, auth); }
   function saveOutbox() { wr(K.outbox, outbox); }
@@ -143,9 +193,17 @@
 
   /* ---------------- المصادقة ---------------- */
   function base() { return String(CFG.url).replace(/\/+$/, ''); }
-  function redirectTo() { return location.origin + location.pathname; }
+  // لازم يطابق Site URL / Redirect allow list في Supabase بالظبط.
+  // بنشيل index.html عشان يفضل دايمًا https://.../arq/
+  function redirectTo() {
+    var p = String(location.pathname || '/').replace(/index\.html?$/i, '');
+    return location.origin + p;
+  }
 
   function signIn() {
+    state.oauthAt = Date.now();
+    saveState();
+    note('auth', 'بيبدأ الدخول بجوجل');
     var u = base() + '/auth/v1/authorize?provider=' + encodeURIComponent(CFG.provider || 'google') +
       '&redirect_to=' + encodeURIComponent(redirectTo());
     location.href = u;
@@ -219,13 +277,20 @@
   function handleAuthRedirect() {
     var h = location.hash || '';
     var q = location.search || '';
-    if (h.indexOf('error=') >= 0) {
-      var e = hashParams(h);
-      note('auth', 'فشل الدخول: ' + (e.error_description || e.error || ''));
+    // الأخطاء ممكن ترجع في الـhash أو في الـquery — الاتنين لازم يبانوا
+    if (h.indexOf('error=') >= 0 || q.indexOf('error=') >= 0) {
+      var e = hashParams(h.indexOf('error=') >= 0 ? h : q);
+      var why = String(e.error_description || e.error || 'خطأ مش معروف');
+      if (e.error_code) { why += ' [' + e.error_code + ']'; }
       try { history.replaceState(null, '', location.pathname); } catch (x) {}
+      showAuth('فشل الدخول بجوجل: ' + why);
       return Promise.resolve(false);
     }
-    if (takeHashSession()) { return Promise.resolve(true); }
+    if (takeHashSession()) {
+      state.oauthAt = 0;
+      showAuth('تم تسجيل الدخول: ' + (auth.email || '—'), 'ok');
+      return Promise.resolve(true);
+    }
     var th = /(?:^|[?&])token_hash=([^&]+)/.exec(q);
     var ty = /(?:^|[?&])type=([^&]+)/.exec(q);
     if (th) {
@@ -249,6 +314,46 @@
         note('auth', 'فشل تأكيد اللينك: ' + ((err && err.message) || err));
         return false;
       });
+    }
+    // السيرفر بيرجّع code بدل توكن لو الـflow بقى PKCE
+    var cm = /(?:^|[?&])code=([^&]+)/.exec(q);
+    if (cm) {
+      var ver = '';
+      try { ver = localStorage.getItem('arq.sync.pkce.v1') || ''; } catch (x) {}
+      if (!ver) {
+        showAuth('السيرفر رجّع code بدل توكن، ومفيش code verifier محفوظ على الجهاز. جرّب الدخول تاني من نفس التاب من غير ما تقفل الصفحة.');
+        try { history.replaceState(null, '', location.pathname); } catch (x) {}
+        return Promise.resolve(false);
+      }
+      return fetch(base() + '/auth/v1/token?grant_type=pkce', {
+        method: 'POST',
+        headers: { 'apikey': CFG.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auth_code: decodeURIComponent(cm[1]), code_verifier: ver })
+      }).then(function (r) {
+        return r.text().then(function (txt) {
+          var j = null;
+          try { j = txt ? JSON.parse(txt) : null; } catch (x) {}
+          if (!r.ok) { throw new Error((j && (j.msg || j.message || j.error_description || j.error)) || txt || ('HTTP ' + r.status)); }
+          return j;
+        });
+      }).then(function (j) {
+        try { localStorage.removeItem('arq.sync.pkce.v1'); } catch (x) {}
+        try { history.replaceState(null, '', location.pathname); } catch (x) {}
+        if (setSession(j)) { state.oauthAt = 0; showAuth('تم تسجيل الدخول: ' + (auth.email || '—'), 'ok'); return true; }
+        showAuth('السيرفر رجّع رد من غير توكن.');
+        return false;
+      }).catch(function (err) {
+        showAuth('فشل تبديل الـcode: ' + ((err && err.message) || err));
+        return false;
+      });
+    }
+
+    // رجع من جوجل من غير جلسة ومن غير خطأ
+    var backAt = Number(state.oauthAt || 0);
+    if (!auth && backAt && (Date.now() - backAt) < 30 * 60 * 1000) {
+      state.oauthAt = 0;
+      saveState();
+      showAuth('رجعت من جوجل بس مفيش جلسة. اللي رجع في اللينك: ' + (q || '(مفيش أي بارامترات)') + (h ? ' + hash' : ''));
     }
     return Promise.resolve(false);
   }
@@ -554,7 +659,8 @@
   function paint() {
     if (!chip) { return; }
     var txt = '', cls = '';
-    if (!auth) { txt = 'السحابة: مش مسجل'; cls = 'off'; }
+    if (state.lastAuthError && !auth) { txt = 'السحابة: خطأ دخول'; cls = 'bad'; }
+    else if (!auth) { txt = 'السحابة: مش مسجل'; cls = 'off'; }
     else if (!state.pharmacy) { txt = 'السحابة: مفيش صيدلية'; cls = 'off'; }
     else if (S.status === 'offline') { txt = 'السحابة: أوفلاين' + (pendingCount() ? ' · ' + pendingCount() + ' في الانتظار' : ''); cls = 'off'; }
     else if (S.status === 'error') { txt = 'السحابة: خطأ'; cls = 'bad'; }
@@ -599,13 +705,16 @@
       rows.push('<button class="btn primary" id="arqSyncNow" style="flex:1">زامن دلوقتي</button>');
       rows.push('<button class="btn ghost" id="arqSyncOut">خروج</button>');
       rows.push('</div>');
-      var last = log.slice(-5).reverse();
-      if (last.length) {
-        rows.push('<h2 class="sec">آخر الأحداث<span class="ln"></span></h2>');
-        last.forEach(function (l) {
-          rows.push('<p class="small muted">' + fmt(l.at) + ' — ' + l.kind + ': ' + l.msg + '</p>');
-        });
-      }
+    }
+    if (state.lastAuthError) {
+      rows.push('<p class="small" style="color:#b3261e">آخر خطأ دخول: ' + state.lastAuthError + '</p>');
+    }
+    var lastAll = log.slice(-6).reverse();
+    if (lastAll.length) {
+      rows.push('<h2 class="sec">آخر الأحداث<span class="ln"></span></h2>');
+      lastAll.forEach(function (l) {
+        rows.push('<p class="small muted">' + fmt(l.at) + ' — ' + l.kind + ': ' + l.msg + '</p>');
+      });
     }
     rows.push('</div>');
     return rows.join('');
@@ -785,7 +894,8 @@
       return {
         signedIn: !!auth, email: auth ? auth.email : null, pharmacy: state.pharmacy || null,
         pending: pendingCount(), lastSync: state.lastSync || null, lastError: state.lastError || '',
-        online: S.online, status: S.status, log: log.slice(-10)
+        online: S.online, status: S.status, lastAuthError: state.lastAuthError || '',
+        redirectTo: redirectTo(), log: log.slice(-10)
       };
     },
     sync: syncAll,
