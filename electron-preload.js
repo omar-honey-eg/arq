@@ -17,5 +17,6 @@ contextBridge.exposeInMainWorld('aqrDesktop', {
   boot: readBoot(),
   write: (str) => ipcRenderer.send('aqr:write', str),
   backup: (str) => ipcRenderer.send('aqr:backup', str),
-  dataPath: () => ipcRenderer.invoke('aqr:dataPath')
+  dataPath: () => ipcRenderer.invoke('aqr:dataPath'),
+  print: () => ipcRenderer.invoke('aqr:print')
 });
