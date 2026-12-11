@@ -1,5 +1,5 @@
 /* أقرباذين — service worker */
-var CACHE='aqr-shell-v2';
+var CACHE='aqr-shell-v3';
 var SHELL=['./index.html','./pharmacy.webmanifest','./drugs.json'];
 
 self.addEventListener('install',function(e){
@@ -37,7 +37,7 @@ self.addEventListener('fetch',function(e){
   var isCode=/\.js$/i.test(url.pathname);
   if(isCode){
     /* network-first للكود: أي تحديث للمزامنة/الإعدادات يوصل فورًا، والكاش للطوارئ */
-    e.respondWith(fetch(req).then(function(r){
+    e.respondWith(fetch(req,{cache:'no-store'}).then(function(r){
       var cp=r.clone();
       caches.open(CACHE).then(function(c){c.put(req,cp);});
       return r;
