@@ -7601,7 +7601,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796994786";
+var __BUILD__="b1796995348";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13718,7 +13718,7 @@ function row92(l){
     '<td class="c92">'+esc(exp)+'</td>'+
     '<td class="c92">'+esc(unitTxt92(it,u))+'</td>'+
     '<td class="q92"><button data-act="cart-dec" data-id="'+esc(key)+'" data-key="'+esc(key)+'">−</button>'+
-      '<b>'+l.qty+'</b>'+
+      '<input class="qi92" data-qk="'+esc(key)+'" value="'+l.qty+'" inputmode="numeric" type="text">'+
       '<button data-act="cart-inc" data-id="'+esc(key)+'" data-key="'+esc(key)+'">+</button></td>'+
     '<td class="c92">'+money(price)+'</td>'+
     '<td class="c92'+(low?' red92':'')+'"><b>'+stock+'</b></td>'+
@@ -13758,22 +13758,40 @@ CSS92.textContent=
 '  .tbl92 table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:0;table-layout:fixed}'+
 '  .tbl92 th{background:#f1f5fc;color:#31456b;font-size:10.5px;font-weight:800;padding:7px 3px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:2}'+
 '  .tbl92 td{padding:6px 3px;border-bottom:1px solid #eef2f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-'  .tbl92 td.n92{max-width:280px;overflow:hidden;text-overflow:ellipsis;font-weight:700}'+
+'  .tbl92 td.n92{overflow:hidden;text-overflow:ellipsis;font-weight:700;direction:ltr;text-align:left}'+
 '  .tbl92 td.c92{text-align:center}'+
 '  .tbl92 td.q92{text-align:center}'+
-'  .tbl92 td.q92 button{width:22px;height:22px;border-radius:7px;background:#eef2fb;color:#1e40af;font-weight:900;margin:0 4px}'+
+'  .tbl92 td.q92{white-space:nowrap}'+
+'  .tbl92 td.q92 button{width:19px;height:24px;border-radius:7px;background:#eef2fb;color:#1e40af;font-weight:900;margin:0 1px;font-size:13px;line-height:1}'+
+'  .tbl92 .qi92{width:38px;height:24px;text-align:center;border:1px solid #dbe4f3;border-radius:8px;font:inherit;font-weight:800;color:#17307f;background:#fff;padding:0 2px}'+
+'  .tbl92 .qi92:focus{outline:2px solid #1e40af;outline-offset:0}'+
 '  .tbl92 tr.low92{background:#fff5f5}'+
-'  .tbl92 .red92{color:#b91c1c!important;font-weight:900}'+
+'  .tbl92 .red92,.tbl92 .red92 b,.tbl92 .red92 span{color:#b91c1c!important;font-weight:900}'+
 '  .tbl92 .tag92{background:#fdeaea;color:#b91c1c;border-radius:8px;padding:2px 7px;font-size:11px;font-weight:800}'+
 '  .tbl92 .del92{color:#b91c1c;font-weight:900;font-size:16px}'+
 '  .tfoot92{display:flex;gap:8px;padding:8px}'+
 '  .tbl92 tr.e92 td{height:30px;border-bottom:1px solid #f2f5fb}'+
-'  .tbl92 th:nth-child(2),.tbl92 td:nth-child(2){width:24%}'+
-'  .tbl92 th:nth-child(1),.tbl92 td:nth-child(1){width:7%}'+
-'  .tbl92 th:nth-child(3),.tbl92 td:nth-child(3){width:8%}'+
-'  .tbl92 th:nth-child(13),.tbl92 td:nth-child(13){width:4%}'+
+'  .tbl92 th:nth-child(1),.tbl92 td:nth-child(1){width:6%}'+
+'  .tbl92 th:nth-child(2),.tbl92 td:nth-child(2){width:20%}'+
+'  .tbl92 th:nth-child(3),.tbl92 td:nth-child(3){width:7%}'+
+'  .tbl92 th:nth-child(4),.tbl92 td:nth-child(4){width:6%}'+
+'  .tbl92 th:nth-child(5),.tbl92 td:nth-child(5){width:10%}'+
+'  .tbl92 th:nth-child(6),.tbl92 td:nth-child(6){width:8%}'+
+'  .tbl92 th:nth-child(7),.tbl92 td:nth-child(7){width:6%}'+
+'  .tbl92 th:nth-child(8),.tbl92 td:nth-child(8){width:6%}'+
+'  .tbl92 th:nth-child(9),.tbl92 td:nth-child(9){width:6%}'+
+'  .tbl92 th:nth-child(10),.tbl92 td:nth-child(10){width:8%}'+
+'  .tbl92 th:nth-child(11),.tbl92 td:nth-child(11){width:9%}'+
+'  .tbl92 th:nth-child(12),.tbl92 td:nth-child(12){width:5%}'+
+'  .tbl92 th:nth-child(13),.tbl92 td:nth-child(13){width:3%}'+
+'  .tbl92 td.q92{overflow:visible}'+
 '  .tbl92 td.n92{font-size:11.5px}'+
-'  .tbl92{max-height:calc(100vh - 300px)}'+
+'  .tbl92{max-height:calc(100vh - 236px)}'+
+'  #view:has(#posBody){row-gap:6px!important}'+
+'  #view:has(#posBody)> .chips.inv87{margin:0!important;padding-top:0!important;padding-bottom:0!important}'+
+'  #view:has(#posBody)> .searchbar{margin:0!important;padding:2px 0!important}'+
+'  #view:has(#posBody)> .custwrap{margin-bottom:0!important}'+
+'  .chip[data-act="dr-list"]{display:none!important}'+
 '}';
 document.head.appendChild(CSS92);
 
@@ -13786,6 +13804,21 @@ document.addEventListener('keydown',function(e){
   var f=t.closest('.tbl92').querySelectorAll('input,button');
   var i=Array.prototype.indexOf.call(f,t);
   if(i>=0&&f[i+1])f[i+1].focus();
+},true);
+
+/* كتابة الكمية بالكيبورد */
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(!t||!t.classList||!t.classList.contains('qi92'))return;
+  var k=t.getAttribute('data-qk'),n=parseInt(t.value,10);
+  if(!k)return;
+  if(isNaN(n)||n<1)n=1; if(n>999)n=999;
+  try{setCartQty(k,n);}catch(err){t.value=1;}
+},true);
+document.addEventListener('keydown',function(e){
+  var t=e.target;
+  if(!t||!t.classList||!t.classList.contains('qi92'))return;
+  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();t.blur();}
 },true);
 
 window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
