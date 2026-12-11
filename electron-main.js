@@ -56,6 +56,12 @@ app.whenReady().then(() => {
   ipcMain.on('aqr:write', (e, str) => { try{ writeData(str); }catch(err){ console.error('write', err); } });
   ipcMain.on('aqr:backup', (e, str) => { try{ writeBackup(str); }catch(err){ console.error('backup', err); } });
   ipcMain.handle('aqr:dataPath', () => DATA_DIR);
+  ipcMain.handle('aqr:print', () => new Promise((resolve) => {
+    try{
+      win.webContents.print({ silent: true, printBackground: true, margins: { marginType: 'none' } },
+        (success, reason) => resolve({ ok: !!success, reason: reason || '' }));
+    }catch(e){ resolve({ ok: false, reason: String(e) }); }
+  }));
   ipcMain.on('aqr:dataPathSync', (e) => { e.returnValue = DATA_DIR; });
   createWindow();
   /* تحديث أوتوماتيك من GitHub Releases */
