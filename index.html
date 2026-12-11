@@ -7601,7 +7601,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796997926";
+var __BUILD__="b1796999002";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -14111,7 +14111,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
 /* ==== _app97.js ==== */
 /* ================= build 97: إدخال الباركود من أي اسكانر ================= */
 (function(){
-  var buf='',last=0,tm=null,GAP=120,MIN=3;
+  var buf='',last=0,tm=null,GAP=120,MIN=3,sigStart='';
   function norm(s){
     return String(s||'').replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660);})
       .replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0);})
@@ -14132,19 +14132,27 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     }
     return hit;
   }
+  window.__scanLog=[];
+  function log97(x){try{window.__scanLog.push(x);}catch(e){}}
+  function sig97(){try{return (ui.cart||[]).map(function(l){return l.itemId+':'+l.qty+':'+(l.unit||'');}).join(',');}catch(e){return '';}}
   function fire97(code){
     var c=norm(code);
     if(!c||c.length<MIN)return false;
+    log97({t:'fire',code:c,hit:!!find97(c)});
     var hit=find97(c);
     if(hit){
-      try{
-        if(typeof addToCart==='function'){ addToCart(hit.id,1); }
-        else { throw new Error('no addToCart'); }
-        try{if(typeof render==='function')render();}catch(e){}
-        try{toast('اتضاف: '+dispNm(hit));}catch(e){}
-        try{var qq=document.getElementById('posQ');if(qq)qq.value='';}catch(e){}
-        return true;
-      }catch(e){}
+      if(sig97()!==sigStart)return true;  /* البرنامج نفسه ضاف السطر */
+      setTimeout(function(){
+        if(sig97()!==sigStart)return;
+        try{
+          var ln=null;
+          (ui.cart||[]).forEach(function(l){if(l.itemId===hit.id)ln=l;});
+          if(ln){ ln.qty=ln.qty+1; try{db.draft=ui.cart;save();}catch(e){} try{render();}catch(e){} log97({t:'inc',id:hit.id}); return; }
+          if(typeof posAddLine51==='function'){ log97({t:'add',id:hit.id}); posAddLine51(hit.id,null); return; }
+          if(typeof addToCart==='function'){ log97({t:'add',id:hit.id}); addToCart(hit.id,1); }
+        }catch(e){}
+      },700);
+      return true;
     }
     try{ if(!document.getElementById('posQ')&&window.__ac70&&__ac70.go)__ac70.go('pos'); }catch(e){}
     setTimeout(function(){
@@ -14158,14 +14166,14 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
         var iv=setInterval(function(){
           tries++;
           var res=document.querySelectorAll('#view [data-act="pos-add"]');
-          if(res.length===1){ clearInterval(iv); res[0].click(); try{toast('اتضاف: '+c);}catch(e){} }
-          else if(tries>=16){ clearInterval(iv); if(!res.length){try{__err94('الباركود مش موجود في المخزون');}catch(e){}} }
+          if(res.length>=1){ clearInterval(iv); res[0].click(); try{toast('اتضاف: '+c);}catch(e){} }
+          else if(tries>=30){ clearInterval(iv); if(!res.length){try{__err94('الباركود مش موجود في المخزون');}catch(e){}} }
         },100);
       }catch(e){}
     },60);
     return true;
   }
-  window.__scan97={fire:fire97,find:find97,norm:norm};
+  window.__scan97={fire:fire97,find:find97,norm:norm,addDbg:function(id){try{posAddLine51(id,null);}catch(e){return 'ERR '+e.message;}return (ui.cart||[]).map(function(l){return l.itemId.slice(0,6)+'|'+l.qty+'|'+(l.unit||'');});},cart:function(){try{return (ui.cart||[]).map(function(l){return l.itemId+'|'+l.qty+'|'+(l.unit||'');});}catch(e){return ['ERR '+e.message];}}};
   document.addEventListener('keydown',function(e){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     var k=e.key;
@@ -14182,7 +14190,8 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       return;
     }
     if(typeof k!=='string'||k.length!==1)return;
-    if(now-last>GAP)buf='';
+    if(now-last>GAP){buf='';sigStart=sig97();}
+    if(isField&&buf.length>=1&&(now-last)<=GAP){ e.preventDefault(); }
     buf+=k;last=now;
     clearTimeout(tm);
     tm=setTimeout(function(){ if(buf.length>=MIN)fire97(buf); buf='';last=0; },300);
