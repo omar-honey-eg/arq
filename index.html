@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797010698";
+var __BUILD__="b1797010839";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -14700,6 +14700,108 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   }
   try{new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});}catch(e){}
   setTimeout(inject,900);
+})();
+
+/* ==== _app103.js ==== */
+/* ================= build 103: مراجعة آخر الفواتير ================= */
+(function(){
+  ui.f103=ui.f103||{range:'today',q:'',type:'all'};
+  function dayStart(d){var x=new Date();x.setHours(0,0,0,0);if(d==='week')x.setDate(x.getDate()-7);if(d==='month')x.setDate(1);return x.getTime();}
+  function filtered(){
+    var f=ui.f103, now=Date.now();
+    var from=f.range==='all'?0:(f.range==='today'?dayStart('today'):dayStart(f.range));
+    var q=String(f.q||'').trim().toLowerCase();
+    return (db.sales||[]).filter(function(s){
+      var t=new Date(s.at).getTime();
+      if(t<from)return false;
+      if(f.type!=='all'&&(s.invType87||'cash')!==f.type)return false;
+      if(q){
+        var c=s.customerId?custById(s.customerId):null;
+        if(String(s.no).indexOf(q)===-1&&(!c||c.name.toLowerCase().indexOf(q)===-1))return false;
+      }
+      return true;
+    }).sort(function(a,b){return String(b.at).localeCompare(String(a.at));});
+  }
+  function status103(s){
+    if(s.reversed101)return '<span style="color:#b91c1c;font-weight:800">معكوسة</span>';
+    if((Number(s.returnedTotal)||0)>0)return '<span style="color:#a16207;font-weight:800">عليها مرتجع</span>';
+    return '<span style="color:#166534;font-weight:800">سارية</span>';
+  }
+  function view103(){
+    var list=filtered();
+    var sum=list.reduce(function(a,s){return a+(Number(s.total)||0);},0);
+    var ret=list.reduce(function(a,s){return a+(Number(s.returnedTotal)||0);},0);
+    var chip=function(v,l,cur){return '<button class="chip '+(cur===v?'on':'')+'" data-act="inv103-range" data-v="'+v+'">'+l+'</button>';};
+    var tchip=function(v,l){return '<button class="chip '+(ui.f103.type===v?'on':'')+'" data-act="inv103-type" data-v="'+v+'">'+l+'</button>';};
+    var h='<div class="chips" style="margin-bottom:6px">'+chip('today','اليوم',ui.f103.range)+chip('week','آخر ٧ أيام',ui.f103.range)+chip('month','الشهر',ui.f103.range)+chip('all','الكل',ui.f103.range)+'</div>';
+    h+='<div class="chips" style="margin-bottom:8px">'+tchip('all','كل الأنواع')+tchip('cash','كاش')+tchip('visa','فيزا')+tchip('credit','آجل')+tchip('delivery','توصيل')+'</div>';
+    h+='<div class="searchbar"><input id="inv103q" placeholder="رقم الفاتورة أو اسم العميل" value="'+esc(ui.f103.q)+'"></div>';
+    h+='<div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">'+
+       '<div><div class="small muted">عدد الفواتير</div><b>'+list.length+'</b></div>'+
+       '<div><div class="small muted">إجمالي المبيعات</div><b>'+money(sum)+' ج.م</b></div>'+
+       '<div><div class="small muted">مرتجعات</div><b style="color:#a16207">'+money(ret)+' ج.م</b></div>'+
+       '</div>';
+    if(!list.length)return h+'<div class="empty"><h3>مفيش فواتير في الفترة دي</h3></div>';
+    h+='<div class="tbl92"><table><thead><tr><th>رقم</th><th>الوقت</th><th>العميل</th><th>النوع</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>';
+    list.slice(0,200).forEach(function(s){
+      var c=s.customerId?custById(s.customerId):null;
+      h+='<tr><td class="c92" dir="ltr">#'+esc(String(s.no))+'</td>'+
+        '<td class="c92" dir="ltr">'+esc(fmtDate(String(s.at).slice(0,10)))+' '+esc(fmtTime(s.at))+'</td>'+
+        '<td>'+esc(c?c.name:'عميل نقدي')+'</td>'+
+        '<td class="c92">'+esc(({cash:'كاش',visa:'فيزا',credit:'آجل',hold:'معلقة',delivery:'توصيل'})[s.invType87||'cash']||'كاش')+'</td>'+
+        '<td class="c92"><b>'+money(s.total)+'</b></td>'+
+        '<td class="c92">'+status103(s)+'</td>'+
+        '<td class="c92" style="white-space:nowrap">'+
+          '<button class="btn ghost" style="padding:4px 8px;font-size:11px" data-act="inv103-open" data-id="'+esc(s.id)+'">عرض</button> '+
+          (s.reversed101?'':'<button class="btn ghost" style="padding:4px 8px;font-size:11px;color:#b91c1c" data-act="inv103-rev" data-id="'+esc(s.id)+'">عكس</button>')+
+        '</td></tr>';
+    });
+    h+='</tbody></table></div>';
+    return h;
+  }
+  var _render103=render;
+  render=function(){
+    if(route==='inv103'){
+      var v=document.getElementById('view');
+      if(v)v.innerHTML=view103();
+      var hs=document.getElementById('hdrSub'); if(hs)hs.textContent='آخر الفواتير';
+      return;
+    }
+    return _render103.apply(null,arguments);
+  };
+  document.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('[data-act]'):null;
+    if(!el)return;
+    var a=el.getAttribute('data-act'),id=el.getAttribute('data-id'),v=el.getAttribute('data-v');
+    if(a==='inv103-range'){ui.f103.range=v;render();return;}
+    if(a==='inv103-type'){ui.f103.type=v;render();return;}
+    if(a==='inv103-open'){var s=saleById(id);if(s)receiptSheet(s);return;}
+    if(a==='inv103-rev'){
+      var s2=saleById(id);if(!s2)return;
+      if(!confirm('عكس الفاتورة #'+s2.no+'؟'))return;
+      if(window.__rev102)__rev102.reverse(s2,(s2.payType==='credit'&&s2.customerId)?'credit':'cash');
+      render();return;
+    }
+    if(a==='inv103-go'){route='inv103';render();return;}
+  },true);
+  document.addEventListener('input',function(e){
+    if(e.target&&e.target.id==='inv103q'){ui.f103.q=e.target.value;var v=document.getElementById('view');if(v){v.innerHTML=view103();var q=document.getElementById('inv103q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}}
+  },true);
+  window.__inv103={view:view103,go:function(){route='inv103';render();}};
+  /* زرار في شاشة البيع */
+  function inject(){
+    try{
+      if(document.getElementById('invList103Btn'))return;
+      var anchor=document.querySelector('[data-act="pay"]');
+      if(!anchor)return;
+      var b=document.createElement('button');
+      b.id='invList103Btn';b.className='btn ghost';b.setAttribute('data-act','inv103-go');
+      b.textContent='آخر الفواتير';
+      anchor.parentNode.insertBefore(b,anchor.nextSibling);
+    }catch(e){}
+  }
+  try{new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setTimeout(inject,1000);
 })();
 
 /* ==== _app3.js ==== */
