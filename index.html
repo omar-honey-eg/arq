@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797016983";
+var __BUILD__="b1797018184";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13885,7 +13885,12 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     t.push('الوقت: '+new Date().toLocaleString('ar-EG'));
     return t.join('\n');
   }
-  function sheet(msg){
+  var LAST={};
+  function sheet(msg,stack){
+    var key=String(msg||'').slice(0,120);
+    var now=Date.now();
+    if(LAST[key]&&now-LAST[key]<60000)return window.__last94;
+    LAST[key]=now;
     var old=document.getElementById('err94'); if(old)old.remove();
     var cat=null;
     try{ if(window.__cat95) cat=window.__cat95(String(msg||'')); }catch(e){}
@@ -13900,14 +13905,24 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     d.innerHTML='<div style="font-weight:800;font-size:15px;color:#b91c1c;margin-bottom:6px">حصلت مشكلة</div>'+
       '<div style="font-size:13px;color:#334155;margin-bottom:4px">كود الخطأ: <b dir="ltr" style="font-variant-numeric:tabular-nums">'+window.__last94+'</b></div>'+
       '<div style="font-size:12.5px;color:#334155;margin-bottom:6px"><b>إيه اللي حصل:</b> '+esc94(what)+'</div>'+
+      '<div style="font-size:11.5px;color:#64748b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:7px 9px;margin-bottom:6px;direction:ltr;text-align:left;max-height:74px;overflow:auto;font-family:monospace;white-space:pre-wrap">'+esc94(String(msg||'').slice(0,200))+'</div>'+
+      (stack?'<div style="font-size:11px;color:#94a3b8;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:7px 9px;margin-bottom:6px;direction:ltr;text-align:left;max-height:66px;overflow:auto;font-family:monospace;white-space:pre-wrap">'+esc94(String(stack).split('\n').slice(0,3).join('\n'))+'</div>':'')+
       '<div style="font-size:12.5px;color:#166534;margin-bottom:10px;background:#f0fdf4;border-radius:12px;padding:8px 10px"><b>إيه اللي تعمله:</b> '+esc94(fix)+'</div>'+
       '<textarea id="errNote94" placeholder="اكتب اللي حصل (اختياري)" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:14px;padding:10px;font-family:inherit;font-size:13px;min-height:64px;margin-bottom:10px"></textarea>'+
       '<div style="display:flex;gap:8px">'+
+      '<button id="errCopy94" style="flex:0 0 110px;background:#eef2f9;color:#17307f;border:0;border-radius:14px;padding:12px;font-weight:700;font-family:inherit;font-size:13px">انسخ التفاصيل</button>'+
       '<button id="errSend94" style="flex:1;background:#16a34a;color:#fff;border:0;border-radius:14px;padding:12px;font-weight:700;font-family:inherit;font-size:14px">ابعت المشكلة</button>'+
       '<button id="errClose94" style="flex:0 0 90px;background:#f1f5f9;color:#334155;border:0;border-radius:14px;padding:12px;font-weight:700;font-family:inherit;font-size:14px">قفل</button>'+
       '</div>';
     w.appendChild(d); document.body.appendChild(w);
     d.querySelector('#errClose94').onclick=function(){w.remove();};
+    var cp=d.querySelector('#errCopy94');
+    if(cp)cp.onclick=function(){
+      var txt=info()+'\n\nالرسالة: '+String(msg||'')+(stack?'\n\nStack:\n'+stack:'');
+      try{navigator.clipboard.writeText(txt);cp.textContent='اتنسخ';}
+      catch(e){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');cp.textContent='اتنسخ';}catch(_){}ta.remove();}
+      setTimeout(function(){cp.textContent='انسخ التفاصيل';},1800);
+    };
     d.querySelector('#errSend94').onclick=function(){
       var note=(d.querySelector('#errNote94').value||'').trim();
       var body='مرحباً، عندي مشكلة في أجزخانة\n\n'+info()+(note?'\n\nملاحظاتي: '+note:'')+'\n\nالرسالة: '+String(msg||'').slice(0,300);
@@ -13918,10 +13933,10 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   window.__err94=sheet;
   window.addEventListener('error',function(e){
     if(!e||!e.message)return;
-    try{sheet(e.message+' @'+(e.filename||'')+':'+(e.lineno||''));}catch(_){}
+    try{sheet(e.message+' @'+(e.filename||'')+':'+(e.lineno||''),(e.error&&e.error.stack)||'');}catch(_){}
   });
   window.addEventListener('unhandledrejection',function(e){
-    try{sheet('Promise: '+((e.reason&&e.reason.message)||e.reason||''));}catch(_){}
+    try{sheet('Promise: '+((e.reason&&e.reason.message)||e.reason||''),(e.reason&&e.reason.stack)||'');}catch(_){}
   });
   function wrap(name){
     var f=window[name];
@@ -15600,6 +15615,62 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     },200);
   };
   window.__scan109={diag:diag,state:D};
+})();
+
+/* ==== _app110.js ==== */
+/* ================= build 110: توسيع شاشة المبيعات على الشاشات الكبيرة ================= */
+(function(){
+  window.__m110=1;
+  var st=document.createElement('style');
+  st.id='css110';
+  st.textContent=
+    '@media(min-width:1200px){'+
+      '.wrap{max-width:1360px!important;padding:0 22px}'+
+      '.checkbar .in{max-width:1360px}'+
+      '#view{padding-bottom:26px}'+
+      '#view > .card{margin-bottom:12px}'+
+      '.stats{gap:12px}'+
+    '}'+
+    '@media(min-width:1200px){'+
+      '.appbar,.topbar,header{flex-wrap:wrap;row-gap:8px}'+
+      'header .sub,#hdrSub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+    '}'+
+    '@media(min-width:1280px){'+
+      '.poshead,.pos-top,.posbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}'+
+      '.poshead > *,.pos-top > *{min-width:0}'+
+    '}'+
+    '@media(min-width:1200px){'+
+      '.item .row,.resline{gap:10px}'+
+      '.chips{gap:8px}'+
+      '.card{padding:14px 16px}'+
+    '}'+
+    '@media(min-width:1000px){'+
+      '.posrow{padding:10px 12px}'+
+      '#posBody:has(.bpick) .posrow{display:none}'+
+      '.bpick{background:#fff;border:1px solid #dbe6f7;border-radius:18px;box-shadow:0 8px 22px rgba(23,48,127,.10);padding:12px 14px;margin-top:10px}'+
+      '.bpick .chips{gap:8px;margin-top:8px}'+
+      '.bpick button{padding:9px 12px;border-radius:14px}'+
+      '.posrow .nm b{font-size:13px;line-height:1.35}'+
+      '.posrow .sub{font-size:11px;line-height:1.5;opacity:.9}'+
+      '#view{padding-bottom:96px}'+
+      '.searchbar input{font-size:14px}'+
+    '}'+
+    '@media(min-width:1200px) and (max-height:820px){'+
+      '.card{padding:12px 14px}'+
+      '#view > .card{margin-bottom:10px}'+
+    '}';
+  document.head.appendChild(st);
+  /* منع أي تداخل بين التاريخ والإجمالي في شريط الفاتورة */
+  function fix(){
+    try{
+      var sub=document.getElementById('hdrSub');
+      if(sub&&sub.parentNode){sub.parentNode.style.flexWrap='wrap';}
+      var hd=document.querySelector('.appbar, .topbar, header');
+      if(hd){hd.style.gap='10px';}
+    }catch(e){}
+  }
+  document.addEventListener('click',function(){setTimeout(fix,60);},true);
+  setTimeout(fix,700);
 })();
 
 /* ==== _app3.js ==== */
