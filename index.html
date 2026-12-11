@@ -7601,7 +7601,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796999002";
+var __BUILD__="b1796999165";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -14173,7 +14173,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     },60);
     return true;
   }
-  window.__scan97={fire:fire97,find:find97,norm:norm,addDbg:function(id){try{posAddLine51(id,null);}catch(e){return 'ERR '+e.message;}return (ui.cart||[]).map(function(l){return l.itemId.slice(0,6)+'|'+l.qty+'|'+(l.unit||'');});},cart:function(){try{return (ui.cart||[]).map(function(l){return l.itemId+'|'+l.qty+'|'+(l.unit||'');});}catch(e){return ['ERR '+e.message];}}};
+  window.__scan97={busy:function(){return !!buf&&(Date.now()-last)<500;},fire:fire97,find:find97,norm:norm,addDbg:function(id){try{posAddLine51(id,null);}catch(e){return 'ERR '+e.message;}return (ui.cart||[]).map(function(l){return l.itemId.slice(0,6)+'|'+l.qty+'|'+(l.unit||'');});},cart:function(){try{return (ui.cart||[]).map(function(l){return l.itemId+'|'+l.qty+'|'+(l.unit||'');});}catch(e){return ['ERR '+e.message];}}};
   document.addEventListener('keydown',function(e){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     var k=e.key;
@@ -14196,6 +14196,101 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     clearTimeout(tm);
     tm=setTimeout(function(){ if(buf.length>=MIN)fire97(buf); buf='';last=0; },300);
   },true);
+})();
+
+/* ==== _app98.js ==== */
+/* ================= build 98: اختصارات الكيبورد ================= */
+(function(){
+  function desk(){try{return window.matchMedia('(min-width:1024px)').matches;}catch(e){return true;}}
+  function $(s){try{return document.querySelector(s);}catch(e){return null;}}
+  function click(s){var el=$(s);if(el){el.click();return true;}return false;}
+  function go(r){try{if(window.__ac70&&__ac70.go){__ac70.go(r);return true;}}catch(e){}return false;}
+  function toastMsg(t){try{toast(t);}catch(e){}}
+  function busyScan(){try{return window.__scan97&&__scan97.busy&&__scan97.busy();}catch(e){return false;}}
+  function inField(t){
+    if(!t||!t.tagName)return false;
+    if(t.tagName==='TEXTAREA'||t.tagName==='SELECT')return true;
+    if(t.tagName==='INPUT'){
+      var ty=(t.type||'text').toLowerCase();
+      return ['text','number','search','tel','email','password','date','url',''].indexOf(ty)>-1;
+    }
+    return false;
+  }
+  var MAP=[
+    {k:'F2',t:'فاتورة جديدة',run:function(){ if(click('[data-act="pos-new"]'))return true; if(go('pos')){setTimeout(function(){click('[data-act="pos-new"]');},250);return true;} return false;}},
+    {k:'F3',t:'بحث عن صنف',run:function(){var q=$('#posQ');if(q){q.focus();q.select();return true;} if(go('pos')){setTimeout(function(){var x=$('#posQ');if(x)x.focus();},250);return true;} return false;}},
+    {k:'F4',t:'بحث عن عميل',run:function(){return click('[data-act="pos-cust"]')||click('[data-act="pos-set-cust"]')||click('[data-act="cust-new-inline"]');}},
+    {k:'F5',t:'حفظ الفاتورة',run:function(){return click('[data-act="pay"]')||click('[data-act="pos-save"]');}},
+    {k:'F6',t:'إلغاء / إعادة فتح فاتورة',run:function(){return click('[data-act="held-open87"]')||click('[data-act="pos-clear"]')||click('[data-act="pos-new"]');}},
+    {k:'F7',t:'آخر الفواتير',run:function(){return click('[data-act="inv-list"]')||go('sales')||go('reports');}},
+    {k:'F8',t:'المخزون',run:function(){return go('items')||go('stock');}},
+    {k:'F9',t:'طباعة',run:function(){return click('[data-act="rcpt-print2"]')||click('[data-act="rcpt-print"]')||click('[data-act="lbl-print"]')||(function(){try{window.print();return true;}catch(e){return false;}})();}},
+    {k:'F1',t:'كل الاختصارات',run:function(){help98();return true;}}
+  ];
+  function run(k){
+    for(var i=0;i<MAP.length;i++){ if(MAP[i].k===k){ var ok=false; try{ok=MAP[i].run();}catch(e){ok=false;} if(!ok)toastMsg('«'+MAP[i].t+'» مش متاح في الشاشة دي'); return; } }
+  }
+  /* شاشة F1 */
+  function help98(){
+    var old=document.getElementById('hlp98'); if(old){old.remove();return;}
+    var rows=MAP.map(function(m){return '<tr><td style="padding:7px 10px;font-weight:800;color:#1e40af;direction:ltr">'+m.k+'</td><td style="padding:7px 10px">'+m.t+'</td></tr>';}).join('')+
+      '<tr><td style="padding:7px 10px;font-weight:800;color:#1e40af">Enter</td><td style="padding:7px 10px">إضافة الصنف للسطر / تأكيد</td></tr>'+
+      '<tr><td style="padding:7px 10px;font-weight:800;color:#1e40af">Delete</td><td style="padding:7px 10px">مسح السطر المحدد</td></tr>'+
+      '<tr><td style="padding:7px 10px;font-weight:800;color:#1e40af">Esc</td><td style="padding:7px 10px">رجوع</td></tr>'+
+      '<tr><td style="padding:7px 10px;font-weight:800;color:#1e40af;direction:ltr">Ctrl+Shift+R</td><td style="padding:7px 10px">إعادة تحميل البرنامج</td></tr>';
+    var w=document.createElement('div');
+    w.id='hlp98';
+    w.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+    w.innerHTML='<div style="background:#fff;border-radius:22px;padding:18px;max-width:520px;width:100%;direction:rtl;max-height:80vh;overflow:auto">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:15px">اختصارات الكيبورد</b>'+
+      '<button id="hlpClose98" style="background:#f1f5f9;border:0;border-radius:10px;padding:6px 12px;font-family:inherit;font-weight:700">قفل</button></div>'+
+      '<table style="width:100%;border-collapse:collapse;font-size:13px">'+rows+'</table></div>';
+    document.body.appendChild(w);
+    w.querySelector('#hlpClose98').onclick=function(){w.remove();};
+    w.onclick=function(e){if(e.target===w)w.remove();};
+  }
+  /* تلميح الاختصار جوه الزرار */
+  var HINTS=[['[data-act="pos-new"]','F2'],['[data-act="pos-cust"]','F4'],['[data-act="pay"]','F5'],['[data-act="held-open87"]','F6'],['[data-act="rcpt-print2"]','F9']];
+  function hint(){
+    if(!desk())return;
+    HINTS.forEach(function(h){
+      var els=document.querySelectorAll(h[0]);
+      for(var i=0;i<els.length;i++){
+        var el=els[i];
+        if(el.querySelector('.kb98'))continue;
+        var s=document.createElement('span');
+        s.className='kb98';s.textContent=h[1];
+        s.style.cssText='display:inline-block;margin-inline-start:6px;font-size:10px;font-weight:800;background:rgba(30,64,175,.12);color:#1e40af;border-radius:6px;padding:1px 5px;direction:ltr';
+        el.appendChild(s);
+      }
+    });
+  }
+  document.addEventListener('keydown',function(e){
+    if(!desk())return;
+    var t=e.target;
+    if(e.ctrlKey&&e.shiftKey&&(e.key==='R'||e.key==='r'))return;  /* سيبها للبراوزر */
+    if(busyScan())return;
+    var k=e.key;
+    if(k==='Escape'){ e.preventDefault(); try{ if(window.__nav85&&__nav85.back)__nav85.back(); }catch(err){} return; }
+    if(k==='Delete'){
+      if(inField(t))return;
+      var del=document.querySelector('#view [data-act="cart-del"]');
+      if(del){e.preventDefault();del.click();}
+      return;
+    }
+    if(k==='Enter'){
+      if(inField(t))return;   /* Enter في الخانة يشتغل على الخانة */
+      return;
+    }
+    if(/^F[0-9]{1,2}$/.test(k)){
+      if(inField(t)&&k!=='F1'){/* الاختصارات شغالة حتى لو المؤشر في خانة، ما عدا الكتابة العادية*/}
+      e.preventDefault();
+      run(k);
+    }
+  },true);
+  setInterval(hint,1200);
+  setTimeout(hint,800);
+  window.__keys98={help:help98,map:MAP.map(function(m){return m.k+':'+m.t;})};
 })();
 
 /* ==== _app3.js ==== */
