@@ -7601,7 +7601,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796996550";
+var __BUILD__="b1796997926";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13962,6 +13962,12 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     {code:'ERR-1010',re:/expir|صلاحية|منتهي/i,
      what:'الصنف منتهي الصلاحية أو قريب من الانتهاء.',
      fix:'متبيعوش للعميل. اعمله مرتجع للمورد من المخزون.'},
+    {code:'ERR-1020',re:/الترخيص انتهى|license/i,
+     what:'الترخيص انتهى، والبرنامج في وضع القراءة فقط.',
+     fix:'تقدر تشوف بياناتك وتطبعها، بس مش هتقدر تبيع. فعّل كود ترخيص من الإعدادات ← الترخيص.'},
+    {code:'ERR-1021',re:/كود الترخيص غير صالح/i,
+     what:'كود الترخيص مش صحيح أو متعدّل.',
+     fix:'اتأكد إنك نسخت الكود كامل من غير مسافات زيادة. لو المشكلة مستمرة ابعت المشكلة.'},
     {code:'ERR-1099',re:/.*/,
      what:'حصل خطأ غير متوقع في البرنامج.',
      fix:'ابعت المشكلة بالزرار اللي تحت وهنراجعها. بياناتك محفوظة على الجهاز.'}
@@ -13972,6 +13978,215 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return {code:'ERR-1099',what:CAT[CAT.length-1].what,fix:CAT[CAT.length-1].fix};
   };
   window.__errCodes95=function(){return CAT.map(function(c){return c.code;});};
+})();
+
+/* ==== _app96.js ==== */
+/* ================= build 96: نظام الترخيص ================= */
+(function(){
+  var PUB='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIth6DJRsE2BllzmrXWmQ30VfKo5RLsIZPTpZJsUQKl+CqjS6gCO8u+hyMQpZEP10S1fYAJawaEmZl1J9wHWWoA==';
+  function b64d(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s);var u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+  function lic(){ if(!db.lic96){db.lic96={code:'',trialStart:Date.now(),lastSeen:0,verified:false};try{save();}catch(e){} } return db.lic96; }
+  function nowSafe(){
+    var l=lic(),n=Date.now(),roll=false;
+    if(l.lastSeen&&n<l.lastSeen-10*60*1000){roll=true;n=l.lastSeen;}
+    if(n>(l.lastSeen||0)){l.lastSeen=n;try{save();}catch(e){}}
+    return {now:n,roll:roll};
+  }
+  function parseCode(code){
+    var p=String(code||'').trim().split('.');
+    if(p.length!==3||p[0]!=='ARQ1')return null;
+    try{var j=JSON.parse(new TextDecoder().decode(b64d(p[1])));j.__sig=p[2];return j;}catch(e){return null;}
+  }
+  function verify(code){
+    var j=parseCode(code);
+    if(!j||!j.id||!j.exp)return Promise.resolve(null);
+    var msg='ARQ1|'+j.id+'|'+(j.owner||'')+'|'+(j.type==='full'?'full':'basic')+'|'+j.exp;
+    try{
+      return crypto.subtle.importKey('spki',b64d(PUB),{name:'ECDSA',namedCurve:'P-256'},false,['verify']).then(function(key){
+        return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64d(j.__sig),new TextEncoder().encode(msg));
+      }).then(function(ok){
+        if(!ok)return null;
+        return {id:j.id,owner:j.owner||'',type:(j.type==='full'?'full':'basic'),exp:j.exp};
+      }).catch(function(){return null;});
+    }catch(e){return Promise.resolve(null);}
+  }
+  function daysLeft(exp,now){var e=new Date(exp+'T23:59:59').getTime();return Math.ceil((e-now)/86400000);}
+  function state(){
+    var t=nowSafe(),l=lic(),n=t.now;
+    if(l.code&&l.verified){
+      var d=daysLeft(l.exp,n);
+      var st={mode:(d>0?'active':'expired'),type:l.type,days:d,owner:l.owner,exp:l.exp,id:l.id,roll:t.roll};
+      if(l.type!=='full')st.cloud=false;
+      return st;
+    }
+    var dt=Math.floor((n-(l.trialStart||n))/86400000);
+    if(dt<14)return {mode:'trial',days:14-dt,roll:t.roll};
+    if(dt<21)return {mode:'grace',days:21-dt,roll:t.roll};
+    return {mode:'readonly',days:0,roll:t.roll};
+  }
+  function readOnly(){var s=state();return s.mode==='readonly'||s.mode==='expired';}
+  window.__lic96={state:state,verify:verify,readOnly:readOnly};
+
+  /* ---------- واجهة ---------- */
+  function txt96(s){
+    if(s.mode==='active')return {t:'الترخيص شغال',c:'#166534',b:'#f0fdf4',d:(s.type==='full'?'كامل بالسحابة':'أساسي')+' — باقي '+s.days+' يوم (ينتهي '+s.exp+')'+(s.owner?' — '+s.owner:'')};
+    if(s.mode==='expired')return {t:'الترخيص انتهى',c:'#b91c1c',b:'#fef2f2',d:'البرنامج في وضع القراءة فقط. فعّل كود جديد عشان تقدر تبيع.'};
+    if(s.mode==='trial')return {t:'تجربة',c:'#92400e',b:'#fffbeb',d:'باقي '+s.days+' يوم من التجربة المجانية.'};
+    if(s.mode==='grace')return {t:'التجربة خلصت',c:'#b45309',b:'#fffbeb',d:'باقي '+s.days+' يوم سماح وبعدها القراءة فقط.'};
+    return {t:'قراءة فقط',c:'#b91c1c',b:'#fef2f2',d:'التجربة والسماح خلصوا. فعّل كود ترخيص عشان تبيع.'};
+  }
+  function card96(){
+    var s=state(),x=txt96(s);
+    var w=document.createElement('div');
+    w.id='lic96'; w.className='card';
+    w.style.cssText='padding:14px 16px;display:flex;flex-direction:column;gap:8px;margin-top:12px';
+    w.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center">'+
+      '<div style="font-weight:700;font-size:14px">الترخيص</div>'+
+      '<div style="font-size:12px;font-weight:800;color:'+x.c+';background:'+x.b+';border-radius:999px;padding:3px 10px">'+x.t+'</div></div>'+
+      '<div style="font-size:12.5px;color:#475569">'+x.d+'</div>'+
+      '<textarea id="licIn96" placeholder="الصق كود الترخيص هنا" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:12px;padding:10px;font-family:inherit;font-size:12px;min-height:56px;direction:ltr"></textarea>'+
+      '<button id="licBtn96" class="btn wide">تفعيل الكود</button>';
+    return w;
+  }
+  function place96(){
+    var a=document.getElementById('sup93');
+    if(!a||document.getElementById('lic96'))return;
+    var c=card96();
+    a.parentNode.insertBefore(c,a);
+    c.querySelector('#licBtn96').onclick=function(){
+      var v=(c.querySelector('#licIn96').value||'').trim();
+      if(!v){try{__err94('مفيش كود ترخيص');}catch(e){}return;}
+      verify(v).then(function(r){
+        if(!r){try{__err94('كود الترخيص غير صالح');}catch(e){}return;}
+        var l=lic();l.code=v;l.id=r.id;l.owner=r.owner;l.type=r.type;l.exp=r.exp;l.verified=true;try{save();}catch(e){}
+        c.replaceWith(card96());paintBanner96();
+        try{toast('اتفعّل الترخيص: '+(r.type==='full'?'كامل':'أساسي')+' حتى '+r.exp);}catch(e){}
+      });
+    };
+  }
+  var BN='licbar96';
+  function paintBanner96(){
+    var s=state(),old=document.getElementById(BN);
+    if(s.mode==='active'||s.mode==='trial'){ if(old)old.remove(); return; }
+    var x=txt96(s);
+    if(!old){
+      old=document.createElement('div');old.id=BN;
+      old.style.cssText='position:sticky;top:0;z-index:900;background:'+x.b+';color:'+x.c+';font-size:12.5px;font-weight:700;padding:8px 14px;text-align:center;border-bottom:1px solid rgba(0,0,0,.06)';
+      var v=document.getElementById('view');
+      if(v&&v.parentNode)v.parentNode.insertBefore(old,v); else document.body.insertBefore(old,document.body.firstChild);
+    }
+    old.textContent=x.t+' — '+x.d;
+  }
+  /* إعادة التحقق عند كل فتح */
+  function boot(){
+    var l=lic();
+    if(l.code){
+      verify(l.code).then(function(r){
+        if(r){l.verified=true;l.id=r.id;l.owner=r.owner;l.type=r.type;l.exp=r.exp;}
+        else {l.verified=false;}
+        try{save();}catch(e){}
+        paintBanner96();
+      });
+    }
+    paintBanner96();
+    try{new MutationObserver(function(){place96();}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+    document.addEventListener('DOMContentLoaded',function(){place96();});
+  }
+  setTimeout(boot,900);
+
+  /* منع البيع في وضع القراءة فقط */
+  if(typeof createSale==='function'){
+    var _cs=createSale;
+    createSale=function(){
+      if(readOnly()){try{__err94('الترخيص انتهى — مفيش بيع');}catch(e){}return;}
+      return _cs.apply(this,arguments);
+    };
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-act="pos-add"],[data-act="cart-inc"],[data-act="cart-dec"],[data-act="cart-add-line"]'):null;
+    if(t&&readOnly()){e.preventDefault();e.stopPropagation();try{__err94('الترخيص انتهى — مفيش بيع');}catch(_){ }}
+  },true);
+})();
+
+/* ==== _app97.js ==== */
+/* ================= build 97: إدخال الباركود من أي اسكانر ================= */
+(function(){
+  var buf='',last=0,tm=null,GAP=120,MIN=3;
+  function norm(s){
+    return String(s||'').replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660);})
+      .replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0);})
+      .replace(/[\u0000-\u001F\u007F]/g,'').trim();
+  }
+  function items97(){try{return db.items||[];}catch(e){return [];}}
+  function find97(code){
+    var c=norm(code).toLowerCase();
+    if(!c)return null;
+    var arr=items97(),hit=null;
+    for(var i=0;i<arr.length;i++){
+      var it=arr[i];
+      var cands=[it.bc,it.barcode,it.bar,it.ean,it.sku];
+      try{cands.push(codeOf(it));}catch(e){}
+      for(var j=0;j<cands.length;j++){
+        if(cands[j]&&norm(cands[j]).toLowerCase()===c)return it;
+      }
+    }
+    return hit;
+  }
+  function fire97(code){
+    var c=norm(code);
+    if(!c||c.length<MIN)return false;
+    var hit=find97(c);
+    if(hit){
+      try{
+        if(typeof addToCart==='function'){ addToCart(hit.id,1); }
+        else { throw new Error('no addToCart'); }
+        try{if(typeof render==='function')render();}catch(e){}
+        try{toast('اتضاف: '+dispNm(hit));}catch(e){}
+        try{var qq=document.getElementById('posQ');if(qq)qq.value='';}catch(e){}
+        return true;
+      }catch(e){}
+    }
+    try{ if(!document.getElementById('posQ')&&window.__ac70&&__ac70.go)__ac70.go('pos'); }catch(e){}
+    setTimeout(function(){
+      try{
+        var q=document.getElementById('posQ');
+        if(!q){ try{ if(window.__ac70&&__ac70.go)__ac70.go('pos'); }catch(e){} q=document.getElementById('posQ'); }
+        if(!q)return;
+        q.value=c;
+        q.dispatchEvent(new Event('input',{bubbles:true}));
+        var tries=0;
+        var iv=setInterval(function(){
+          tries++;
+          var res=document.querySelectorAll('#view [data-act="pos-add"]');
+          if(res.length===1){ clearInterval(iv); res[0].click(); try{toast('اتضاف: '+c);}catch(e){} }
+          else if(tries>=16){ clearInterval(iv); if(!res.length){try{__err94('الباركود مش موجود في المخزون');}catch(e){}} }
+        },100);
+      }catch(e){}
+    },60);
+    return true;
+  }
+  window.__scan97={fire:fire97,find:find97,norm:norm};
+  document.addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    var k=e.key;
+    var now=Date.now();
+    var tg=e.target||{};
+    var isField=(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT');
+    if((k==='Enter'||k==='Tab')&&!isField){ e.preventDefault(); }
+    if(k==='Enter'||k==='Tab'){
+      if(buf.length>=MIN){
+        e.preventDefault();e.stopPropagation();
+        var c=buf;buf='';last=0;clearTimeout(tm);
+        fire97(c);
+      } else {buf='';last=0;}
+      return;
+    }
+    if(typeof k!=='string'||k.length!==1)return;
+    if(now-last>GAP)buf='';
+    buf+=k;last=now;
+    clearTimeout(tm);
+    tm=setTimeout(function(){ if(buf.length>=MIN)fire97(buf); buf='';last=0; },300);
+  },true);
 })();
 
 /* ==== _app3.js ==== */
