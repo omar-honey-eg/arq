@@ -7601,7 +7601,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796995348";
+var __BUILD__="b1796996550";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13772,7 +13772,7 @@ CSS92.textContent=
 '  .tfoot92{display:flex;gap:8px;padding:8px}'+
 '  .tbl92 tr.e92 td{height:30px;border-bottom:1px solid #f2f5fb}'+
 '  .tbl92 th:nth-child(1),.tbl92 td:nth-child(1){width:6%}'+
-'  .tbl92 th:nth-child(2),.tbl92 td:nth-child(2){width:20%}'+
+'  .tbl92 th:nth-child(2),.tbl92 td:nth-child(2){width:19%}'+
 '  .tbl92 th:nth-child(3),.tbl92 td:nth-child(3){width:7%}'+
 '  .tbl92 th:nth-child(4),.tbl92 td:nth-child(4){width:6%}'+
 '  .tbl92 th:nth-child(5),.tbl92 td:nth-child(5){width:10%}'+
@@ -13781,8 +13781,8 @@ CSS92.textContent=
 '  .tbl92 th:nth-child(8),.tbl92 td:nth-child(8){width:6%}'+
 '  .tbl92 th:nth-child(9),.tbl92 td:nth-child(9){width:6%}'+
 '  .tbl92 th:nth-child(10),.tbl92 td:nth-child(10){width:8%}'+
-'  .tbl92 th:nth-child(11),.tbl92 td:nth-child(11){width:9%}'+
-'  .tbl92 th:nth-child(12),.tbl92 td:nth-child(12){width:5%}'+
+'  .tbl92 th:nth-child(11),.tbl92 td:nth-child(11){width:8%}'+
+'  .tbl92 th:nth-child(12),.tbl92 td:nth-child(12){width:7%}'+
 '  .tbl92 th:nth-child(13),.tbl92 td:nth-child(13){width:3%}'+
 '  .tbl92 td.q92{overflow:visible}'+
 '  .tbl92 td.n92{font-size:11.5px}'+
@@ -13864,6 +13864,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     var h=5381; for(var i=0;i<s.length;i++){h=((h*33)^s.charCodeAt(i))>>>0;}
     return 'ERR-'+(1000+(h%9000));
   }
+  function esc94(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
   function info(){
     var t=[];
     t.push('الكود: '+(window.__last94||'-'));
@@ -13878,7 +13879,11 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   }
   function sheet(msg){
     var old=document.getElementById('err94'); if(old)old.remove();
-    window.__last94=code(msg);
+    var cat=null;
+    try{ if(window.__cat95) cat=window.__cat95(String(msg||'')); }catch(e){}
+    window.__last94=(cat&&cat.code)?cat.code:code(msg);
+    var what=(cat&&cat.what)||'حصل خطأ غير متوقع في البرنامج.';
+    var fix=(cat&&cat.fix)||'ابعت المشكلة بالزرار اللي تحت وهنراجعها.';
     var w=document.createElement('div');
     w.id='err94';
     w.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px';
@@ -13886,7 +13891,8 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     d.style.cssText='background:#fff;border-radius:22px;padding:18px;max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);direction:rtl';
     d.innerHTML='<div style="font-weight:800;font-size:15px;color:#b91c1c;margin-bottom:6px">حصلت مشكلة</div>'+
       '<div style="font-size:13px;color:#334155;margin-bottom:4px">كود الخطأ: <b dir="ltr" style="font-variant-numeric:tabular-nums">'+window.__last94+'</b></div>'+
-      '<div style="font-size:12.5px;color:#64748b;margin-bottom:10px">'+String(msg||'').slice(0,200)+'</div>'+
+      '<div style="font-size:12.5px;color:#334155;margin-bottom:6px"><b>إيه اللي حصل:</b> '+esc94(what)+'</div>'+
+      '<div style="font-size:12.5px;color:#166534;margin-bottom:10px;background:#f0fdf4;border-radius:12px;padding:8px 10px"><b>إيه اللي تعمله:</b> '+esc94(fix)+'</div>'+
       '<textarea id="errNote94" placeholder="اكتب اللي حصل (اختياري)" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:14px;padding:10px;font-family:inherit;font-size:13px;min-height:64px;margin-bottom:10px"></textarea>'+
       '<div style="display:flex;gap:8px">'+
       '<button id="errSend94" style="flex:1;background:#16a34a;color:#fff;border:0;border-radius:14px;padding:12px;font-weight:700;font-family:inherit;font-size:14px">ابعت المشكلة</button>'+
@@ -13920,6 +13926,52 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     nf.__w94=1; window[name]=nf;
   }
   setTimeout(function(){['toast','showToast','toastr','notify'].forEach(wrap);},600);
+})();
+
+/* ==== _app95.js ==== */
+/* ================= build 95: كتالوج أكواد الأخطاء ================= */
+(function(){
+  var CAT=[
+    {code:'ERR-1001',re:/network|fetch|offline|failed to fetch|النت|الاتصال|انقطاع/i,
+     what:'النت فصل أثناء العملية.',
+     fix:'البيانات اتحفظت على الجهاز وهتترفع لوحدها أول ما النت يرجع. كمل شغلك عادي.'},
+    {code:'ERR-1002',re:/quota|storage full|مساحة|الذاكرة/i,
+     what:'مساحة التخزين على الجهاز اتملت.',
+     fix:'نزّل نسخة احتياطية من الإعدادات، وبعدين امسح بيانات المتصفح القديمة أو استخدم جهاز فيه مساحة.'},
+    {code:'ERR-1003',re:/backup|نسخة احتياطية|نسخ/i,
+     what:'حفظ النسخة الاحتياطية ماقدرش يكمل.',
+     fix:'جرّب تاني من الإعدادات ← نسخة احتياطية / استرجاع. لو كرر، ابعت المشكلة.'},
+    {code:'ERR-1004',re:/sync|supabase|السحابة|مزامنة/i,
+     what:'المزامنة مع السحابة ماقدرتش تكمل.',
+     fix:'شغلك محفوظ على الجهاز. سيب البرنامج مفتوح والنت شغال وهو هيحاول تاني لوحده.'},
+    {code:'ERR-1005',re:/password|كلمة السر|login|تسجيل الدخول|بيانات الدخول/i,
+     what:'بيانات الدخول مش مطابقة.',
+     fix:'اتأكد من اسم المستخدم وكلمة السر. لو نسيتها، استرجع نسخة احتياطية من شاشة الدخول.'},
+    {code:'ERR-1006',re:/not found|مش موجود|غير موجود|باركود|barcode/i,
+     what:'الصنف أو الباركود مش موجود في المخزون.',
+     fix:'أضف الصنف من المخزون الأول، أو ابحث بالاسم بدل الباركود.'},
+    {code:'ERR-1007',re:/stock|الرصيد|الكمية|qty/i,
+     what:'الكمية المطلوبة أكبر من الرصيد المتاح.',
+     fix:'قلل الكمية أو أضف توريد جديد للصنف من المخزون.'},
+    {code:'ERR-1008',re:/customer|عميل/i,
+     what:'بيانات العميل مش مكتملة أو مش موجودة.',
+     fix:'اختار عميل من القايمة أو أضف عميل جديد، وبعدين كمل الفاتورة.'},
+    {code:'ERR-1009',re:/empty|فاضية|مفيش أصناف|invoice/i,
+     what:'الفاتورة فاضية مفيش فيها أصناف.',
+     fix:'أضف صنف واحد على الأقل قبل الحفظ أو الدفع.'},
+    {code:'ERR-1010',re:/expir|صلاحية|منتهي/i,
+     what:'الصنف منتهي الصلاحية أو قريب من الانتهاء.',
+     fix:'متبيعوش للعميل. اعمله مرتجع للمورد من المخزون.'},
+    {code:'ERR-1099',re:/.*/,
+     what:'حصل خطأ غير متوقع في البرنامج.',
+     fix:'ابعت المشكلة بالزرار اللي تحت وهنراجعها. بياناتك محفوظة على الجهاز.'}
+  ];
+  window.__cat95=function(msg){
+    var t=String(msg||'');
+    for(var i=0;i<CAT.length;i++){ if(CAT[i].re.test(t)) return {code:CAT[i].code,what:CAT[i].what,fix:CAT[i].fix}; }
+    return {code:'ERR-1099',what:CAT[CAT.length-1].what,fix:CAT[CAT.length-1].fix};
+  };
+  window.__errCodes95=function(){return CAT.map(function(c){return c.code;});};
 })();
 
 /* ==== _app3.js ==== */
