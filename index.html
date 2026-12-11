@@ -7601,7 +7601,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796994192";
+var __BUILD__="b1796994645";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13694,6 +13694,126 @@ document.addEventListener('keydown',function(e){
 },true);
 
 window.__desk91={on:function(){return window.matchMedia('(min-width:1024px)').matches;}};
+
+/* ==== _app92.js ==== */
+/* ================= build 92: جدول فاتورة البيع على الحاسوب ================= */
+function desk92(){try{return window.matchMedia('(min-width:1024px)').matches;}catch(e){return false;}}
+
+function unitTxt92(it,u){
+  try{return unitWordFor(it,u,1);}catch(e){return u==='strip'?'شريط':(u==='unit'?'وحدة':'علبة');}
+}
+function row92(l){
+  var it=itemById(l.itemId);if(!it)return '';
+  var key=cartKey(l),u=l.unit||'box',price=priceFor(it,u);
+  var gross=round2(price*l.qty),ld=Math.min(lineDiscOf(key),gross),net=round2(gross-ld);
+  var stock=qtyOf(it.id),min=Number(it.min)||0;
+  var low=stock<min;
+  var pct=gross>0?Math.round(ld/gross*100):0;
+  var b=l.batchId?batchById51(l.batchId):null;
+  var exp=b&&b.exp?fmtMonth(b.exp):(nearExpOf(it.id)?fmtMonth(nearExpOf(it.id)):'—');
+  var code=typeof codeOf==='function'?codeOf(it):'';
+  return '<tr'+(low?' class="low92"':'')+'>'+
+    '<td class="c92" dir="ltr">'+esc(code||'—')+'</td>'+
+    '<td class="n92">'+esc(dispNm(it))+'</td>'+
+    '<td class="c92">'+esc(exp)+'</td>'+
+    '<td class="c92">'+esc(unitTxt92(it,u))+'</td>'+
+    '<td class="q92"><button data-act="cart-dec" data-id="'+esc(key)+'" data-key="'+esc(key)+'">−</button>'+
+      '<b>'+l.qty+'</b>'+
+      '<button data-act="cart-inc" data-id="'+esc(key)+'" data-key="'+esc(key)+'">+</button></td>'+
+    '<td class="c92">'+money(price)+'</td>'+
+    '<td class="c92'+(low?' red92':'')+'"><b>'+stock+'</b></td>'+
+    '<td class="c92'+(low?' red92':'')+'">'+min+'</td>'+
+    '<td class="c92">'+(ld>0?pct+'%':'0%')+'</td>'+
+    '<td class="c92">'+money(ld)+'</td>'+
+    '<td class="c92"><b>'+money(net)+'</b></td>'+
+    '<td class="c92">'+(low?'<span class="tag92">ناقص</span>':'—')+'</td>'+
+    '<td class="c92"><button class="del92" data-act="cart-del" data-id="'+it.id+'" data-key="'+esc(key)+'">×</button></td>'+
+  '</tr>';
+}
+var _cart92=cartLinesHtml;
+cartLinesHtml=function(){
+  if(!desk92())return _cart92.apply(null,arguments);
+  if(!ui.cart.length)return '<div class="empty"><div class="ic">'+(IC.cart||'')+'</div><h3>الفاتورة فاضية</h3><p>ابحث عن صنف أو امسح الباركود.</p></div>';
+  var rows=ui.cart.map(row92).join('');
+  var blanks='';for(var i=0;i<14;i++)blanks+='<tr class="e92"><td colspan="13">&nbsp;</td></tr>';
+  return '<div class="tbl92"><table>'+
+    '<thead><tr>'+
+      '<th>كود الصنف</th><th>إسم الصنف</th><th>الصلاحية</th><th>الوحدة</th><th>الكمية</th>'+
+      '<th>سعر البيع</th><th>الرصيد</th><th>حد الطلب</th><th>%خصم</th><th>قيمة الخصم</th>'+
+      '<th>بعد الخصم</th><th>نواقص</th><th></th>'+
+    '</tr></thead><tbody>'+rows+blanks+'</tbody></table>'+
+    '<div class="tfoot92"><button class="btn ghost" data-act="line-disc" data-id="'+(ui.cart[0]?cartKey(ui.cart[ui.cart.length-1]):'')+'">خصم السطر الأخير</button>'+
+    '<button class="btn ghost" data-act="cart-add-line">+ سطر جديد</button></div></div>';
+};
+
+var CSS92=document.createElement('style');
+CSS92.textContent=
+'@media (min-width:1024px){'+
+'  #view:has(#posBody){display:grid!important;grid-template-columns:minmax(0,1fr) 280px!important;gap:16px!important}'+
+'  #view:has(#posBody)> .custwrap,#view:has(#posBody)> .chips.inv87,#view:has(#posBody)> .searchbar{grid-column:1 / -1}'+
+'  #view:has(#posBody)> #posBody{grid-column:1;min-width:0}'+
+'  #view:has(#posBody)> .invsum87{grid-column:2;position:sticky;top:92px;margin:0}'+
+'  #view:has(#posBody)> div[style*="height:66px"],#view:has(#posBody)> .checkbar{display:none}'+
+'  .tbl92{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:auto;margin-top:8px}'+
+'  .tbl92 table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:0;table-layout:fixed}'+
+'  .tbl92 th{background:#f1f5fc;color:#31456b;font-size:10.5px;font-weight:800;padding:7px 3px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:2}'+
+'  .tbl92 td{padding:6px 3px;border-bottom:1px solid #eef2f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'  .tbl92 td.n92{max-width:280px;overflow:hidden;text-overflow:ellipsis;font-weight:700}'+
+'  .tbl92 td.c92{text-align:center}'+
+'  .tbl92 td.q92{text-align:center}'+
+'  .tbl92 td.q92 button{width:22px;height:22px;border-radius:7px;background:#eef2fb;color:#1e40af;font-weight:900;margin:0 4px}'+
+'  .tbl92 tr.low92{background:#fff5f5}'+
+'  .tbl92 .red92{color:#b91c1c!important;font-weight:900}'+
+'  .tbl92 .tag92{background:#fdeaea;color:#b91c1c;border-radius:8px;padding:2px 7px;font-size:11px;font-weight:800}'+
+'  .tbl92 .del92{color:#b91c1c;font-weight:900;font-size:16px}'+
+'  .tfoot92{display:flex;gap:8px;padding:8px}'+
+'  .tbl92 tr.e92 td{height:30px;border-bottom:1px solid #f2f5fb}'+
+'  .tbl92 th:nth-child(2),.tbl92 td:nth-child(2){width:24%}'+
+'  .tbl92 th:nth-child(1),.tbl92 td:nth-child(1){width:7%}'+
+'  .tbl92 th:nth-child(3),.tbl92 td:nth-child(3){width:8%}'+
+'  .tbl92 th:nth-child(13),.tbl92 td:nth-child(13){width:4%}'+
+'  .tbl92 td.n92{font-size:11.5px}'+
+'  .tbl92{max-height:calc(100vh - 300px)}'+
+'}';
+document.head.appendChild(CSS92);
+
+/* Enter ينقل للخانة اللي بعدها جوه الجدول */
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;
+  var t=e.target;
+  if(!t||!t.closest||!t.closest('.tbl92'))return;
+  e.preventDefault();
+  var f=t.closest('.tbl92').querySelectorAll('input,button');
+  var i=Array.prototype.indexOf.call(f,t);
+  if(i>=0&&f[i+1])f[i+1].focus();
+},true);
+
+window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
+
+/* ==== _app93.js ==== */
+(function(){
+  var NUM='201025901223', SHOW='01025901223';
+  var MSG='مرحباً، محتاج مساعدة في أجزخانة';
+  var link='https://wa.me/'+NUM+'?text='+encodeURIComponent(MSG);
+  function card(){
+    var w=document.createElement('div');
+    w.id='sup93'; w.className='card';
+    w.style.cssText='padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-top:12px';
+    w.innerHTML='<div style="font-weight:700;font-size:14px">الدعم الفني</div>'+
+      '<a class="btn wide" id="supBtn93" href="'+link+'" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">واتساب الدعم الفني</a>'+
+      '<div style="text-align:center;font-size:13px;color:#64748b;direction:ltr;font-variant-numeric:tabular-nums">'+SHOW+'</div>';
+    return w;
+  }
+  function place(){
+    var a=document.getElementById('pwBtn84');
+    if(!a||document.getElementById('sup93'))return;
+    a.parentNode.appendChild(card());
+  }
+  try{new MutationObserver(place).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  document.addEventListener('DOMContentLoaded',place);
+  setTimeout(place,300);
+  window.__sup93={place:place,link:link,num:NUM,show:SHOW};
+})();
 
 /* ==== _app3.js ==== */
 
