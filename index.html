@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797018558";
+var __BUILD__="b1797018913";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -15714,6 +15714,85 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   '}';
   document.head.appendChild(st);
   window.__clean111=clean;
+})();
+
+/* ==== _app112.js ==== */
+/* ================= build 112: ترتيب شاشة البيع في عمود واحد ================= */
+(function(){
+  window.__m112=1;
+  function $(s,r){return (r||document).querySelector(s);}
+  function shape(){
+    var v=document.getElementById('view');
+    if(!v||!$('#posBody',v))return;
+    var bk=document.getElementById('bkBar69'); if(bk)bk.style.display='none';
+    var hint=document.getElementById('hint107');
+    if(hint&&v.contains(hint))hint.style.display='none';
+    var t=$('.screen-title',v); if(t)t.style.display='none';
+    var row=v.querySelector('.row112');
+    var cust=$('.custwrap',v), pay=$('.chips.inv87',v);
+    if(cust&&pay){
+      if(!row){
+        row=document.createElement('div');
+        row.className='row112';
+        row.style.cssText='display:flex;gap:10px;align-items:stretch;flex-wrap:wrap';
+        cust.parentNode.insertBefore(row,cust);
+      }
+      if(cust.parentNode!==row)row.appendChild(cust);
+      if(pay.parentNode!==row)row.appendChild(pay);
+      cust.style.cssText='flex:1 1 300px;min-width:0;margin:0';
+      pay.style.cssText='flex:0 1 auto;align-self:center;margin:0';
+    }
+    var ret=v.querySelector('.chips:not(.inv87)');
+    var hd=document.querySelector('header .wrap')||document.querySelector('header');
+    if(ret){ ret.style.display='none'; }
+    if(ret&&hd&&!document.getElementById('retBtn112')){
+      var b=document.createElement('button');
+      b.id='retBtn112'; b.type='button'; b.className='hbtn';
+      b.textContent='مرتجع';
+      b.style.cssText='font-size:12px;font-weight:800;padding:7px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:#fff;margin-inline-start:8px';
+      b.onclick=function(){ var t2=ret.querySelector('button,a'); if(t2)t2.click(); };
+      hd.appendChild(b);
+    }
+    var warn=[].slice.call(v.querySelectorAll('div')).filter(function(c){return /مفيش نسخة على السحابة|البيانات على الجهاز/.test(c.innerText||'');});
+    warn.forEach(function(c){c.style.display='none';});
+    var bar=$('.checkbar',v);
+    if(bar){
+      bar.style.cssText='position:fixed;inset-inline:0;bottom:0;z-index:60;background:#fff;border-top:1px solid #dbe2ec;box-shadow:0 -6px 18px rgba(15,23,42,.08);padding:8px 14px calc(8px + env(safe-area-inset-bottom));margin:0;display:flex;align-items:center;gap:10px;flex-wrap:nowrap';
+      var tot=bar.querySelector('.tot'); if(tot){tot.style.cssText='flex:0 0 auto;min-width:120px;font-size:15px;font-weight:900';}
+      var inn=bar.querySelector('.in'); if(inn)inn.style.cssText='max-width:100%;margin:0;display:flex;align-items:center;gap:8px;width:100%;flex-wrap:nowrap;justify-content:flex-end';
+      [].slice.call(bar.querySelectorAll('button')).forEach(function(b){b.style.flex='0 0 auto';b.style.whiteSpace='nowrap';});
+      v.style.paddingBottom='96px';
+    }
+  }
+  var mo=new MutationObserver(function(){shape();});
+  setTimeout(function(){
+    var v=document.getElementById('view');
+    if(v)mo.observe(v,{childList:true,subtree:false});
+    shape();
+  },900);
+  document.addEventListener('click',function(){setTimeout(shape,80);},true);
+  try{
+    setTimeout(function(){
+      var last=0;
+      try{last=Number(localStorage.getItem('arq.bkwarn.v1')||0);}catch(e){}
+      var st2=null;
+      try{st2=JSON.parse(localStorage.getItem('arq.sync.v1')||'null');}catch(e){}
+      var ls=st2&&st2.lastSync?new Date(st2.lastSync).getTime():0;
+      var needWarn=(Date.now()-ls>30*86400000)&&(Date.now()-last>7*86400000);
+      if(needWarn){ localStorage.setItem('arq.bkwarn.v1',String(Date.now())); try{toast('خد نسخة احتياطية من الإعدادات — البيانات على الجهاز بس');}catch(e){} }
+    },4000);
+  }catch(e){}
+  var st=document.createElement('style');
+  st.textContent='#syncwarn99{display:none!important}'+
+    '@media(min-width:1024px){'+
+    '#view:has(#posBody){display:flex!important;flex-direction:column!important;gap:10px!important}'+
+    '#view:has(#posBody)>*{width:100%!important;max-width:100%!important;box-sizing:border-box}'+
+    '.row112{margin:0!important}'+
+    '#view:has(#posBody)> #posBody{flex:1 1 auto;min-height:0}'+
+    '#view:has(#posBody)> .card.invsum87{display:none!important}'+
+  '}';
+  document.head.appendChild(st);
+  window.__shape112=shape;
 })();
 
 /* ==== _app3.js ==== */
