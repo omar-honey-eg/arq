@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="أقرباذين">
+<meta name="apple-mobile-web-app-title" content="أجزخانة">
 <link rel="apple-touch-icon" id="appleIcon" href="icon.svg">
-<title>أقرباذين — برنامج لإدارة الصيدليات</title>
-<meta name="description" content="أقرباذين — برنامج لإدارة الصيدليات: فاتورة بيع، مخزون وصلاحية، مشتريات موردين، خزينة وأرباح.">
+<title>أجزخانة — برنامج لإدارة الصيدليات</title>
+<meta name="description" content="أجزخانة — برنامج لإدارة الصيدليات: فاتورة بيع، مخزون وصلاحية، مشتريات موردين، خزينة وأرباح.">
 <link rel="icon" href="icon.svg">
 <style>
 :root{--g:#1e40af;--g2:#17307f;--bg:#f2f5fb;--t:#152238;--muted:#5a6b85;--card:#fff;--line:#dde5f2;
@@ -367,7 +367,7 @@ background:radial-gradient(closest-side,rgba(255,255,255,.30),rgba(255,255,255,0
 <div id="splash">
   <div class="wm">
     <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="20" fill="#fff" opacity=".16"/><g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 31h36c0 10.5-8 16.5-18 16.5S14 41.5 14 31z"/><path d="M32 47.8v5.6"/><path d="M24.5 53.6h15"/><path d="M39.6 51.4c-6 0-9.6 1.4-9.6 3.2s3.6 3.2 9.6 3.2"/><path d="M39.6 51.4c4.4 0 7-3.2 7-7.8 0-6-4.4-10.4-11.2-10.4-5.6 0-9.6 3-10.4 7.4"/></g></svg>
-    <b>أقرباذين</b>
+    <b>أجزخانة</b>
   </div>
   <div class="tag">برنامج لإدارة الصيدليات</div>
   <div class="bar"><i></i></div>
@@ -380,7 +380,7 @@ background:radial-gradient(closest-side,rgba(255,255,255,.30),rgba(255,255,255,0
       <div class="logo"><svg viewBox="0 0 24 24" stroke-width="1.6"><path d="M4.6 11h14.8c0 4.4-3.3 6.9-7.4 6.9S4.6 15.4 4.6 11z"/><path d="M12 17.9v2.5"/><path d="M8.9 20.4h6.2"/><path d="M15.1 19.6c-2.6 0-4.2.6-4.2 1.4s1.6 1.4 4.2 1.4"/><path d="M15.1 19.6c1.9 0 3-1.4 3-3.4 0-2.6-1.9-4.6-4.8-4.6-2.4 0-4.1 1.3-4.5 3.2"/></svg></div>
       <div style="flex:1">
         
-        <span id="hdrLine"><b class="aname" id="appNameHdr">أقرباذين</b><span class="dot">·</span><span id="hdrSub">برنامج لإدارة الصيدليات</span></span>
+        <span id="hdrLine"><b class="aname" id="appNameHdr">أجزخانة</b><span class="dot">·</span><span id="hdrSub">برنامج لإدارة الصيدليات</span></span>
       </div>
       <button class="hbtn" data-act="settings" aria-label="الإعدادات">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4.2 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1A1.7 1.7 0 0 0 3 15a1.7 1.7 0 0 0-1.6-1H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2 2.1 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 9h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>
@@ -2913,7 +2913,7 @@ render=function(){
 
 /* ==== _app11.js ==== */
 /* ================= home dashboard + app name ================= */
-var APP_NAME_PHARMACY='أقرباذين';
+var APP_NAME_PHARMACY='أجزخانة';
 var APP_NAME_STORE='حسابة';
 var APP_EDITION='pharmacy'; /* pharmacy | store */
 var APP_NAME=(APP_EDITION==='store')?APP_NAME_STORE:APP_NAME_PHARMACY;
@@ -6618,7 +6618,7 @@ async function waRegister(empId){
   if(!window.isSecureContext){toast('البصمة محتاجة HTTPS');return;}
   try{
     var chal=new Uint8Array(32);crypto.getRandomValues(chal);
-    var rp={name:'أقرباذين'};
+    var rp={name:'أجزخانة'};
     if(!/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname))rp.id=location.hostname;
     var cred=await navigator.credentials.create({publicKey:{
       challenge:chal,
@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796993931";
+var __BUILD__="b1796993983";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -7849,14 +7849,14 @@ window.addEventListener('beforeinstallprompt',function(e){
 });
 window.addEventListener('appinstalled',function(){
   isStandalone48=true;installEvt48=null;
-  toast('أقرباذين اتثبتت على الشاشة');
+  toast('أجزخانة اتثبتت على الشاشة');
   if(route==='home')render();
 });
 
 function pwaInstallCard(){
   if(isStandalone48)return '';
   return '<div class="card" style="margin-top:12px;background:linear-gradient(160deg,#eef4ff,#e5ecfa);border-color:#cfdcf7">'+
-    '<div class="row"><div style="flex:1;min-width:0"><b>ثبّت أقرباذين على شاشة الموبايل</b>'+
+    '<div class="row"><div style="flex:1;min-width:0"><b>ثبّت أجزخانة على شاشة الموبايل</b>'+
     '<div class="small muted">تفتحها من الأيقونة زي أي تطبيق، وتشتغل أوفلاين.</div></div>'+
     '<button class="btn primary" data-act="pwa-install" style="padding:9px 14px;font-size:13.5px">تثبيت</button></div></div>';
 }
@@ -7865,7 +7865,7 @@ function pwaInstallHelp(){
   var body=ios
     ? '<div class="card"><b>على الآيفون (Safari)</b><div class="small muted" style="margin-top:6px">دوس زرار المشاركة (المربع اللي فوقه سهم) ← «إضافة إلى الشاشة الرئيسية» ← إضافة.</div></div>'
     : '<div class="card"><b>على أندرويد (Chrome)</b><div class="small muted" style="margin-top:6px">دوس قائمة المتصفح (⋮) فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</div></div>';
-  openSheet('تثبيت على الشاشة',body+'<p class="small muted">بعد التثبيت هتلاقي أيقونة أقرباذين مع تطبيقاتك، وتفتح على طول من غير شريط المتصفح.</p>');
+  openSheet('تثبيت على الشاشة',body+'<p class="small muted">بعد التثبيت هتلاقي أيقونة أجزخانة مع تطبيقاتك، وتفتح على طول من غير شريط المتصفح.</p>');
 }
 
 var _render48=render;
@@ -7904,7 +7904,7 @@ function pwaPlatform49(){
 pwaInstallCard=function(){
   if(isStandalone48)return '';
   var pf=pwaPlatform49();
-  var title=pf==='desktop'?'ثبّت أقرباذين على جهازك':'ثبّت أقرباذين على شاشة الموبايل';
+  var title=pf==='desktop'?'ثبّت أجزخانة على جهازك':'ثبّت أجزخانة على شاشة الموبايل';
   var sub=pf==='desktop'
     ? 'بتفتح في نافذة لوحدها زي أي برنامج، وتشتغل أوفلاين.'
     : 'تفتحها من الأيقونة زي أي تطبيق، وتشتغل أوفلاين.';
@@ -7922,7 +7922,7 @@ pwaInstallHelp=function(){
     body='<div class="card"><b>على أندرويد (Chrome)</b><div class="small muted" style="margin-top:6px">دوس قائمة المتصفح (⋮) فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</div></div>';
   }else{
     body='<div class="card"><b>على الكمبيوتر (Chrome / Edge)</b>'+
-      '<div class="small muted" style="margin-top:6px">في كروم: دوس أيقونة التثبيت اللي في شريط العنوان (جنب النجمة) أو قائمة ⋮ ← «تثبيت أقرباذين» / Install.</div>'+
+      '<div class="small muted" style="margin-top:6px">في كروم: دوس أيقونة التثبيت اللي في شريط العنوان (جنب النجمة) أو قائمة ⋮ ← «تثبيت أجزخانة» / Install.</div>'+
       '<div class="small muted" style="margin-top:6px">في Edge: قائمة ⋯ ← Apps ← «Install this site as an app».</div>'+
       '<div class="small muted" style="margin-top:6px">بعد التثبيت هتفتح في نافذة لوحدها من غير شريط المتصفح، ومن قائمة ابدأ أو الدوك مباشرة.</div></div>';
   }
@@ -10750,7 +10750,7 @@ function bkShare69(){
   var file=null;
   try{file=new File([text],name,{type:'application/json'});}catch(e){}
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:'نسخة احتياطية — أقرباذين'}).then(function(){
+    navigator.share({files:[file],title:'نسخة احتياطية — أجزخانة'}).then(function(){
       bkMarkExport69();
       if(typeof audit==='function')audit('نسخة احتياطية','مشاركة ملف النسخة');
       toast('اتعملت النسخة — شاركها على درايف أو واتساب');
@@ -11005,7 +11005,7 @@ function lockCss70(){
 function lockHtml70(){
   var users=userList();
   var head='<div class="lhead"><svg viewBox="0 0 24 24"><path d="M4.6 11h14.8c0 4.4-3.3 6.9-7.4 6.9S4.6 15.4 4.6 11z"/><path d="M12 17.9v2.5"/><path d="M8.9 20.4h6.2"/><path d="M15.1 19.6c-2.6 0-4.2.6-4.2 1.4s1.6 1.4 4.2 1.4"/><path d="M15.1 19.6c1.9 0 3-1.4 3-3.4 0-2.6-1.9-4.6-4.8-4.6-2.4 0-4.1 1.3-4.5 3.2"/></svg>'+
-    '<h2>أقرباذين</h2></div>';
+    '<h2>أجزخانة</h2></div>';
   if(!users.length){
     return '<div class="lcard">'+head+
       '<div class="lsub">قبل ما تبدأ، اعمل مستخدم المالك و PIN. من بعده أي حد يفتح البرنامج لازم يكتب الـPIN بتاعه.</div>'+
@@ -11256,7 +11256,7 @@ window.__ac70={locked:function(){return LOCK70.locked;},enter:lockTry70,show:loc
 /* ================= نسخ تلقائي على جوجل درايف (build 71) ================= */
 var DRIVE71={clientId:'',token:null,tokenExp:0,busy:false,loaded:false,error:''};
 var DRIVE_SCOPE71='https://www.googleapis.com/auth/drive.file';
-var DRIVE_FOLDER71='أقرباذين — نسخ احتياطية';
+var DRIVE_FOLDER71='أجزخانة — نسخ احتياطية';
 
 function driveCfg71(){
   db.settings=db.settings||{};
@@ -12759,7 +12759,7 @@ function checkPass84(p1,p2,errId){
 /* ---------- screens ---------- */
 function lockHead84(sub){
   return '<div class="lhead"><svg viewBox="0 0 24 24"><path d="M4.6 11h14.8c0 4.4-3.3 6.9-7.4 6.9S4.6 15.4 4.6 11z"/><path d="M12 17.9v2.5"/><path d="M8.9 20.4h6.2"/><path d="M15.1 19.6c-2.6 0-4.2.6-4.2 1.4s1.6 1.4 4.2 1.4"/><path d="M15.1 19.6c1.9 0 3-1.4 3-3.4 0-2.6-1.9-4.6-4.8-4.6-2.4 0-4.1 1.3-4.5 3.2"/></svg>'+
-    '<h2>أقرباذين</h2></div><div class="lsub">'+sub+'</div>';
+    '<h2>أجزخانة</h2></div><div class="lsub">'+sub+'</div>';
 }
 function setupHtml84(){
   return '<div class="lcard">'+lockHead84('أول تشغيل — اعمل حسابك: اسم مستخدم وباسورد. من بعده البرنامج هيسألهم كل مرة.')+
@@ -13354,7 +13354,7 @@ function newInv87(){
 function wa87(){
   if(!ui.cart.length){toast('السلة فاضية');return;}
   var n=cartNet87(),ex=extraAmt87(),c=cust87();
-  var lines=['فاتورة بيع — أقرباذين',''];
+  var lines=['فاتورة بيع — أجزخانة',''];
   ui.cart.forEach(function(l){
     var it=itemById(l.itemId);if(!it)return;
     var u=l.unit||'box';
