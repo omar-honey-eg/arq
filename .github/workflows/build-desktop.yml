@@ -23,3 +23,9 @@ jobs:
         run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Keep the installer as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agzakhana-Setup
+          path: release/Agzakhana-Setup-*.exe
+          if-no-files-found: error
