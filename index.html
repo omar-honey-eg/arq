@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797010955";
+var __BUILD__="b1797014587";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13704,6 +13704,12 @@ function desk92(){try{return window.matchMedia('(min-width:1024px)').matches;}ca
 function unitTxt92(it,u){
   try{return unitWordFor(it,u,1);}catch(e){return u==='strip'?'شريط':(u==='unit'?'وحدة':'علبة');}
 }
+function unitSel92(it,u,key){
+  var opts=[['box','علبة']];
+  try{ if(it.perStrip>0)opts.push(['strip','شريط']); if(it.perStrip>0&&it.perBox>0)opts.push(['unit',unitWordFor(it,'unit',1)]); }catch(e){}
+  return '<select data-act="cart-unit92" data-key="'+esc(key)+'" style="font:inherit;font-size:11px;border:1px solid #dbe4f3;border-radius:8px;padding:2px 2px;background:#fff">'+
+    opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===u?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';
+}
 function row92(l){
   var it=itemById(l.itemId);if(!it)return '';
   var key=cartKey(l),u=l.unit||'box',price=priceFor(it,u);
@@ -13718,7 +13724,7 @@ function row92(l){
     '<td class="c92" dir="ltr">'+esc(code||'—')+'</td>'+
     '<td class="n92">'+esc(dispNm(it))+'</td>'+
     '<td class="c92">'+esc(exp)+'</td>'+
-    '<td class="c92">'+esc(unitTxt92(it,u))+'</td>'+
+    '<td class="c92">'+unitSel92(it,u,key)+'</td>'+
     '<td class="q92"><button data-act="cart-dec" data-id="'+esc(key)+'" data-key="'+esc(key)+'">−</button>'+
       '<input class="qi92" data-qk="'+esc(key)+'" value="'+l.qty+'" inputmode="numeric" type="text">'+
       '<button data-act="cart-inc" data-id="'+esc(key)+'" data-key="'+esc(key)+'">+</button></td>'+
@@ -13970,6 +13976,12 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     {code:'ERR-1021',re:/كود الترخيص غير صالح/i,
      what:'كود الترخيص مش صحيح أو متعدّل.',
      fix:'اتأكد إنك نسخت الكود كامل من غير مسافات زيادة. لو المشكلة مستمرة ابعت المشكلة.'},
+    {code:'ERR-1022',re:/موقوف عن التعامل/i,
+     what:'الصنف ده موقوف عن التعامل من كارت الصنف.',
+     fix:'لو عايز تبيعه، افتح كارت الصنف وشيل علامة «إيقاف التعامل»، وبعدين احفظ.'},
+    {code:'ERR-1023',re:/مش مسموح على الصنف|أقصى خصم للصنف/i,
+     what:'الخصم على الصنف ده مرفوض حسب إعدادات كارت الصنف.',
+     fix:'شيل الخصم من السطر، أو عدّل «مسموح بالخصم» و«أقصى نسبة خصم» في كارت الصنف.'},
     {code:'ERR-1099',re:/.*/,
      what:'حصل خطأ غير متوقع في البرنامج.',
      fix:'ابعت المشكلة بالزرار اللي تحت وهنراجعها. بياناتك محفوظة على الجهاز.'}
@@ -14812,6 +14824,174 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       document.body.appendChild(hb);
     }
   }catch(e){}
+})();
+
+/* ==== _app104.js ==== */
+/* ================= build 104: كارت الصنف الموسّع ================= */
+(function(){
+  var FIELDS=[
+    ['code2','الكود المختصر','text'],
+    ['active','المادة الفعالة','text'],
+    ['form104','وصف الصنف','select'],
+    ['cat104','مجموعة الأصناف','text'],
+    ['storage104','مكان التخزين','text'],
+    ['company104','الشركة المنتجة','text'],
+    ['tax104','ضريبة المبيعات %','number'],
+    ['disc104','نسبة الخصم %','number'],
+    ['max104','الحد الأقصى','number'],
+    ['order104','حد الطلب','number']
+  ];
+  var FORMS=['أقراص','كبسولات','شراب','حبيبات أو بودرة فوارة','امبول','حقنة','مرهم','قطرة','لبوس'];
+  function ensure(it){
+    it.x104=it.x104||{};
+    return it.x104;
+  }
+  function block(){
+    var s='<div id="x104" class="card" style="margin-top:10px;padding:12px"><b style="font-size:13px">بيانات إضافية</b>';
+    s+='<div class="two" style="margin-top:8px">';
+    s+='<div><label class="f">الكود المختصر</label><input class="field" id="code2"></div>';
+    s+='<div><label class="f">المادة الفعالة</label><input class="field" id="active"></div>';
+    s+='</div><div class="two" style="margin-top:8px">';
+    s+='<div><label class="f">وصف الصنف</label><select class="field" id="form104">'+FORMS.map(function(f){return '<option>'+f+'</option>';}).join('')+'</select></div>';
+    s+='<div><label class="f">مجموعة الأصناف</label><input class="field" id="cat104" placeholder="مثال: Antacid"></div>';
+    s+='</div><div class="two" style="margin-top:8px">';
+    s+='<div><label class="f">مكان التخزين</label><input class="field" id="storage104"></div>';
+    s+='<div><label class="f">الشركة المنتجة</label><input class="field" id="company104"></div>';
+    s+='</div><div class="two" style="margin-top:8px">';
+    s+='<div><label class="f">ضريبة المبيعات %</label><input class="field" id="tax104" type="number" min="0" step="0.5" value="0"></div>';
+    s+='<div><label class="f">نسبة الخصم %</label><input class="field" id="disc104" type="number" min="0" max="100" step="1" value="0"></div>';
+    s+='</div><div class="two" style="margin-top:8px">';
+    s+='<div><label class="f">الحد الأقصى</label><input class="field" id="max104" type="number" min="0" step="1" value="0"></div>';
+    s+='<div><label class="f">حد الطلب</label><input class="field" id="order104" type="number" min="0" step="1" value="0"></div>';
+    s+='</div>';
+    s+='<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px">'+
+       '<label><input type="checkbox" id="noStock104"> صنف بياع بدون رصيد (يسمح بالبيع والرصيد صفر)</label>'+
+       '<label><input type="checkbox" id="noExp104"> لا توجد صلاحية</label>'+
+       '<label><input type="checkbox" id="printBc104"> طباعة باركود</label>'+
+       '<label><input type="checkbox" id="stopped104"> إيقاف التعامل مع الصنف (يمنع البيع)</label>'+
+       '<label><input type="checkbox" id="allowDisc104" checked> مسموح بالخصم</label>'+
+       '</div>';
+    s+='<div style="margin-top:8px"><label class="f">أقصى نسبة خصم للصنف %</label><input class="field" id="maxDisc104" type="number" min="0" max="100" step="1" value="100"></div>';
+    s+='<div style="margin-top:10px"><b style="font-size:13px">موردين الصنف</b><div id="supRows104"></div>'+
+       '<button class="btn ghost wide" id="supAdd104" style="margin-top:6px" type="button">+ مورد</button></div>';
+    s+='</div>';
+    return s;
+  }
+  var _itemForm=itemForm;
+  itemForm=function(id,q){
+    _itemForm.apply(null,arguments);
+    setTimeout(function(){
+      var card=document.getElementById('sheetCard');
+      if(!card||document.getElementById('x104'))return;
+      var host=card.querySelector('.card')||card;
+      host.insertAdjacentHTML('beforeend',block());
+      var it=id?itemById(id):null, x=it?ensure(it):{};
+      var set=function(k,v){var e=document.getElementById(k);if(!e)return;if(e.type==='checkbox')e.checked=!!v;else e.value=(v==null?'':v);};
+      set('code2',x.code2);set('active',x.active);set('form104',x.form||FORMS[0]);set('cat104',x.cat);set('storage104',x.storage);
+      set('company104',x.company);set('tax104',x.tax||0);set('disc104',x.disc||0);set('max104',x.max||0);set('order104',x.order||0);
+      set('noStock104',x.noStock);set('noExp104',x.noExp);set('printBc104',x.printBc);set('stopped104',x.stopped);set('allowDisc104',x.allowDisc!==false);
+      set('maxDisc104',x.maxDisc==null?100:x.maxDisc);
+      window.__sup104=(x.sup||[]).slice();
+      renderSup();
+      document.getElementById('supAdd104').onclick=function(){
+        window.__sup104.push({code:'',name:'',sell:0,buy:0,tax:0,d1:0,d2:0,d3:0});renderSup();
+      };
+    },60);
+  };
+  function renderSup(){
+    var box=document.getElementById('supRows104'); if(!box)return;
+    box.innerHTML=(window.__sup104||[]).map(function(s,i){
+      return '<div class="card" style="padding:8px;margin-top:6px">'+
+        '<div class="two"><input class="field" data-s="code" data-i="'+i+'" placeholder="كود المورد" value="'+esc(s.code||'')+'">'+
+        '<input class="field" data-s="name" data-i="'+i+'" placeholder="اسم المورد" value="'+esc(s.name||'')+'"></div>'+
+        '<div class="two" style="margin-top:6px"><input class="field" data-s="sell" data-i="'+i+'" type="number" placeholder="سعر البيع" value="'+(s.sell||0)+'">'+
+        '<input class="field" data-s="buy" data-i="'+i+'" type="number" placeholder="سعر الشراء" value="'+(s.buy||0)+'"></div>'+
+        '<div class="two" style="margin-top:6px"><input class="field" data-s="d1" data-i="'+i+'" type="number" placeholder="خصم١" value="'+(s.d1||0)+'">'+
+        '<input class="field" data-s="d2" data-i="'+i+'" type="number" placeholder="خصم٢" value="'+(s.d2||0)+'"></div>'+
+        '<div class="two" style="margin-top:6px"><input class="field" data-s="d3" data-i="'+i+'" type="number" placeholder="خصم٣" value="'+(s.d3||0)+'">'+
+        '<input class="field" data-s="tax" data-i="'+i+'" type="number" placeholder="الضريبة %" value="'+(s.tax||0)+'"></div>'+
+        '</div>';
+    }).join('');
+  }
+  document.addEventListener('input',function(e){
+    var el=e.target; if(!el||!el.getAttribute||el.getAttribute('data-s')==null)return;
+    var i=Number(el.getAttribute('data-i')),k=el.getAttribute('data-s');
+    if(!window.__sup104||!window.__sup104[i])return;
+    window.__sup104[i][k]=(el.type==='number')?(parseFloat(el.value)||0):el.value;
+  },true);
+
+  var _saveItem=saveItem;
+  function grab(){
+    if(!document.getElementById('x104'))return null;
+    var g=function(k){var e=document.getElementById(k);return e?e.value:'';};
+    var c=function(k){var e=document.getElementById(k);return !!(e&&e.checked);};
+    var maxDisc=parseFloat(g('maxDisc104'));if(isNaN(maxDisc))maxDisc=100;
+    return {code2:g('code2'),active:g('active'),form:g('form104'),cat:g('cat104'),storage:g('storage104'),company:g('company104'),
+      tax:parseFloat(g('tax104'))||0,disc:parseFloat(g('disc104'))||0,max:parseFloat(g('max104'))||0,order:parseFloat(g('order104'))||0,
+      noStock:c('noStock104'),noExp:c('noExp104'),printBc:c('printBc104'),stopped:c('stopped104'),allowDisc:c('allowDisc104'),
+      maxDisc:maxDisc,sup:(window.__sup104||[]).filter(function(s){return (s.name||'').trim();})};
+  }
+  saveItem=function(editId){
+    var data=grab();                 /* اقرأ قبل ما الشيت يقفل */
+    var before=(db.items||[]).length;
+    _saveItem.apply(null,arguments);
+    if(!data)return;
+    var it=editId?itemById(editId):((db.items||[]).length>before?(db.items||[])[db.items.length-1]:null);
+    if(!it)return;
+    it.x104=data;
+    save();
+  };
+
+  /* منع البيع لصنف موقوف: على مستوى الإضافة نفسها مش على مستوى الضغط */
+  function stopped(it){ return !!(it&&it.x104&&it.x104.stopped); }
+  try{
+    var _posAdd=posAddLine51;
+    posAddLine51=function(id,b){
+      var it=itemById(id);
+      if(stopped(it)){ try{__err94('الصنف «'+it.name+'» موقوف عن التعامل');}catch(e){} return; }
+      return _posAdd.apply(null,arguments);
+    };
+  }catch(e){}
+  try{
+    var _add=addToCart;
+    addToCart=function(id,n){
+      var it=itemById(id);
+      if(stopped(it)){ try{__err94('الصنف «'+it.name+'» موقوف عن التعامل');}catch(e){} return; }
+      return _add.apply(null,arguments);
+    };
+  }catch(e){}
+  /* قيود الخصم: بتتنفذ وقت الحفظ كمان، مش على الشاشة بس */
+  try{
+    var _sale=createSale;
+    createSale=function(){
+      var bad=null;
+      (ui.cart||[]).forEach(function(l){
+        var it=itemById(l.itemId); if(!it||!it.x104)return;
+        var key=cartKey(l), d=Number((ui.lineDisc||{})[key]||0);
+        if(d>0){
+          if(it.x104.allowDisc===false)bad='الخصم مش مسموح على الصنف «'+it.name+'»';
+          else {
+            var gross=priceFor(it,l.unit||'box')*l.qty;
+            var pct=gross>0?d/gross*100:0;
+            var mx=(it.x104.maxDisc==null?100:it.x104.maxDisc);
+            if(pct>mx+0.01)bad='أقصى خصم للصنف «'+it.name+'» '+mx+'%';
+          }
+        }
+      });
+      if(bad){ try{__err94(bad);}catch(e){} return; }
+      return _sale.apply(null,arguments);
+    };
+  }catch(e){}
+  /* تغيير وحدة السطر من جدول الفاتورة */
+  document.addEventListener('change',function(e){
+    var el=e.target;
+    if(!el||!el.getAttribute||el.getAttribute('data-act')!=='cart-unit92')return;
+    var key=el.getAttribute('data-key');
+    var line=(ui.cart||[]).filter(function(l){return cartKey(l)===key;})[0];
+    if(!line)return;
+    try{ setCartUnit(key,el.value); }catch(err){}
+  },true);
+  window.__card104={fields:FIELDS,forms:FORMS};
 })();
 
 /* ==== _app3.js ==== */
