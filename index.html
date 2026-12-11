@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797018184";
+var __BUILD__="b1797018558";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13943,7 +13943,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     if(typeof f!=='function'||f.__w94)return;
     var nf=function(){
       var t=arguments[0];
-      if(typeof t==='string'&&/خطأ|فشل|مشكلة|مش قادر|غير صالح/i.test(t)){try{sheet(t);}catch(_){}}
+      if(typeof t==='string'&&/(^|\s)(خطأ|فشل|تعذر|مشكلة)|غير متوقع|Cannot|TypeError|undefined is not/i.test(t)){try{sheet(t);}catch(_){}}
       return f.apply(this,arguments);
     };
     nf.__w94=1; window[name]=nf;
@@ -15671,6 +15671,49 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   }
   document.addEventListener('click',function(){setTimeout(fix,60);},true);
   setTimeout(fix,700);
+})();
+
+/* ==== _app111.js ==== */
+/* ================= build 111: تنظيف السلة من أصناف مش موجودة + عمود واحد للبيع ================= */
+(function(){
+  window.__m111=1;
+  var warned=false;
+  function clean(){
+    if(!Array.isArray(ui.cart))return 0;
+    var before=ui.cart.length;
+    ui.cart=ui.cart.filter(function(l){ return !!(l&&l.itemId&&itemById(l.itemId)); });
+    var n=before-ui.cart.length;
+    if(n>0&&!warned){ warned=true; try{toast('صنف في الفاتورة اتشال من المخزون');}catch(e){} }
+    return n;
+  }
+  var _pf=priceFor;
+  priceFor=function(it,u){ if(!it||typeof it!=='object')return 0; return _pf(it,u); };
+  var _clh=cartLinesHtml;
+  cartLinesHtml=function(){ clean(); return _clh.apply(null,arguments); };
+  try{
+    if(typeof row92==='function'){
+      var _r92=row92;
+      row92=function(l){ if(!l||!itemById(l.itemId))return ''; return _r92.apply(null,arguments); };
+    }
+  }catch(e){}
+  setTimeout(function(){
+    try{ if(clean()){save();render();} }catch(e){}
+  },700);
+  var st=document.createElement('style');
+  st.id='css111';
+  st.textContent='@media(min-width:1024px){'+
+    '#view:has(#posBody){display:flex!important;flex-direction:column!important;gap:12px!important}'+
+    '#view:has(#posBody)>*{width:100%!important;max-width:100%!important;box-sizing:border-box}'+
+    '#view:has(#posBody)> .custwrap{order:1}'+
+    '#view:has(#posBody)> .chips.inv87{order:2}'+
+    '#view:has(#posBody)> .searchbar{order:3}'+
+    '#view:has(#posBody)> #posBody{order:4;min-width:0}'+
+    '#view:has(#posBody)> .invsum87{order:5;position:static!important;margin:0!important}'+
+    '#view:has(#posBody)> div[style*="height:66px"],#view:has(#posBody)> .checkbar{display:none}'+
+    '.tbl92{max-height:none!important}'+
+  '}';
+  document.head.appendChild(st);
+  window.__clean111=clean;
 })();
 
 /* ==== _app3.js ==== */
