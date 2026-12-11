@@ -57,7 +57,8 @@
       {
         "provider": "github",
         "owner": "omar-honey-eg",
-        "repo": "arq"
+        "repo": "arq",
+        "releaseType": "release"
       }
     ]
   }
