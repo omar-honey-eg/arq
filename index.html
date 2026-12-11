@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797019019";
+var __BUILD__="b1797021616";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -15858,6 +15858,211 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     '#view:has(#posBody)> .row112{margin-bottom:0!important}';
   document.head.appendChild(st);
   window.__shape113=shape113;
+})();
+
+/* ==== _app114.js ==== */
+/* ================= build 114: كود الصنف الرقمي + مصفوفة الباركودات ================= */
+(function(){
+  window.__m114=1;
+  function digits(it){var m=/(\d+)\s*$/.exec(String(it&&it.code||''));return m?parseInt(m[1],10):0;}
+  function maxCode(){
+    var mx=0;
+    (db.items||[]).forEach(function(it){var n=digits(it);if(n>mx&&n<10000000)mx=n;});
+    return mx;
+  }
+  function nextCode(){ return String(maxCode()+1); }
+  function barcodesOf(it){
+    if(!it)return [];
+    var a=Array.isArray(it.bcs)?it.bcs.slice():[];
+    if(!a.length&&it.bc)a=[String(it.bc)];
+    return a.filter(Boolean);
+  }
+  function setBarcodes(it,list){
+    it.bcs=list.filter(Boolean);
+    it.bc=it.bcs[0]||'';
+    return it.bcs;
+  }
+  function migrate(){
+    var changed=false;
+    (db.items||[]).forEach(function(it){
+      if(!it.code){ it.code=nextCode(); changed=true; }
+      if(!Array.isArray(it.bcs)){
+        it.bcs=it.bc?[String(it.bc)]:[];
+        changed=true;
+      }
+    });
+    if(changed){ try{save();}catch(e){} }
+  }
+  /* بحث: الكود أو أي باركود أو الاسم عربي/إنجليزي أو المادة الفعالة */
+  var _match=posMatch51;
+  posMatch51=function(it,nq,q){
+    if(!nq)return false;
+    var raw=String(q||'').trim().toLowerCase();
+    if(String(it.code||'').toLowerCase().indexOf(raw)===0)return true;
+    var bcs=barcodesOf(it);
+    for(var i=0;i<bcs.length;i++){ if(String(bcs[i]).indexOf(raw)>-1)return true; }
+    if(norm(it.name).indexOf(nq)>-1)return true;
+    if(norm(it.en).indexOf(nq)>-1)return true;
+    var act=it.x104&&it.x104.active?norm(it.x104.active):'';
+    if(act&&act.indexOf(nq)>-1)return true;
+    return false;
+  };
+  /* إيجاد بالباركود: أي باركود من المصفوفة */
+  var _findByBarcode=findByBarcode;
+  findByBarcode=function(code){
+    var c=String(code||'').trim();
+    if(!c)return null;
+    for(var i=0;i<db.items.length;i++){
+      var it=db.items[i];
+      if(it.bc===c)return it;
+      if(Array.isArray(it.bcs)&&it.bcs.indexOf(c)>-1)return it;
+    }
+    return _findByBarcode(c);
+  };
+  /* باركود جديد مش معروف: اسأله يربطه بصنف موجود ولا صنف جديد */
+  var _scanForPos=scanForPos;
+  scanForPos=function(code){
+    code=String(code||'').trim();
+    if(!code)return;
+    var it=findByBarcode(code);
+    if(it){
+      if(qtyOf(it.id)>0){ addToCart(it.id,1); try{toast('+1 «'+it.name+'» · كود '+codeOf(it));}catch(e){} }
+      else try{toast('«'+it.name+'» خلص من المخزون');}catch(e){}
+      return;
+    }
+    unknownSheet(code);
+  };
+  var pending=null;
+  function unknownSheet(code){
+    pending=String(code||'').trim();
+    var h='<div class="card" style="padding:12px;margin-top:4px">'+
+      '<div class="small muted">الباركود</div>'+
+      '<div style="direction:ltr;font-weight:900;font-size:17px;letter-spacing:.5px">'+esc(code)+'</div>'+
+      '<div class="small" style="margin-top:6px;color:#b45309">الباركود ده مش مربوط بأي صنف.</div></div>'+
+      '<button class="btn primary wide" data-act="unk-new114" data-code="'+esc(code)+'" style="margin-top:10px">صنف جديد بالباركود ده</button>'+
+      '<label class="f" style="margin-top:12px">أو اربطه بصنف موجود</label>'+
+      '<input class="field" id="unkQ114" placeholder="كود الصنف أو اسمه">'+
+      '<div id="unkRes114" class="small" style="margin-top:6px"></div>';
+    openSheet('باركود جديد',h);
+    setTimeout(function(){
+      var q=document.getElementById('unkQ114');
+      if(q)q.focus();
+    },150);
+  }
+  function searchForLink(q){
+    var box=document.getElementById('unkRes114'); if(!box)return;
+    q=String(q||'').trim();
+    if(q.length<1){box.innerHTML='';return;}
+    var ql=q.toLowerCase(),nq=norm(q),out=[];
+    db.items.forEach(function(it){
+      if(out.length>=8)return;
+      var hit=String(it.code||'').indexOf(ql)===0||norm(it.name).indexOf(nq)>-1||norm(it.en).indexOf(nq)>-1;
+      if(hit)out.push(it);
+    });
+    if(!out.length){box.innerHTML='<div class="muted" style="padding:6px">مفيش صنف بالكود أو الاسم ده.</div>';return;}
+    box.innerHTML=out.map(function(it){
+      return '<button class="resline" data-act="unk-link114" data-id="'+esc(it.id)+'" style="width:100%;text-align:start;padding:8px 6px;border:0;border-bottom:1px solid #eef1f6;background:none;font-family:inherit">'+
+        '<div class="nm" style="display:flex;gap:8px"><b style="font-size:12.5px">'+esc(it.name)+'</b>'+
+        '<span class="small muted" style="direction:ltr">'+esc(codeOf(it))+'</span></div></button>';
+    }).join('');
+  }
+  document.addEventListener('input',function(e){
+    if(e.target&&e.target.id==='unkQ114')searchForLink(e.target.value);
+  },true);
+  document.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('[data-act]'):null; if(!el)return;
+    var a=el.getAttribute('data-act'),id=el.getAttribute('data-id'),code=el.getAttribute('data-code');
+    if(a==='unk-new114'){ closeSheet(); setTimeout(function(){ try{itemForm(null,code);}catch(err){} },120); return; }
+    if(a==='unk-link114'){
+      var it=itemById(id); if(!it)return;
+      var list=barcodesOf(it);
+      var c2=pending||code||'';
+      if(!c2||list.indexOf(c2)>-1){closeSheet();return;}
+      list.push(c2); setBarcodes(it,list);
+      save(); closeSheet(); render();
+      try{toast('الباركود اتربط بـ «'+it.name+'»');}catch(err){}
+      return;
+    }
+  },true);
+  /* كارت الصنف: قسم باركودات الصنف */
+  var _itemForm114=itemForm;
+  itemForm=function(item){
+    _itemForm114.apply(null,arguments);
+    setTimeout(function(){
+      var card=document.getElementById('sheetCard'); if(!card||document.getElementById('bcs114'))return;
+      var it=item?itemById(item.id):null;
+      var list=it?barcodesOf(it):[];
+      var host=card.querySelector('.card')||card;
+      var html='<div id="bcs114" class="card" style="margin-top:10px;padding:12px">'+
+        '<b style="font-size:13px">باركودات الصنف</b>'+
+        '<div class="small muted" style="margin-top:2px">الصنف الواحد ممكن يكون له أكتر من باركود. الأول هو الرئيسي.</div>'+
+        '<div id="bcsList114" style="margin-top:8px">'+list.map(function(b,i){
+          return '<div class="row" style="margin:0;padding:6px 0;border-bottom:1px solid #eef1f6">'+
+            '<span style="direction:ltr;font-size:12.5px;font-weight:800">'+esc(b)+'</span>'+
+            (i===0?'<span class="pill ok" style="font-size:10px">رئيسي</span>':'')+
+            '<span class="spacer"></span>'+
+            (i>0?'<button type="button" data-bc114="primary" data-b="'+esc(b)+'" style="border:0;background:none;color:#17307f;font-weight:800;font-size:11.5px;font-family:inherit">اجعله رئيسي</button>':'')+
+            '<button type="button" data-bc114="del" data-b="'+esc(b)+'" style="border:0;background:none;color:#b91c1c;font-weight:800;font-size:11.5px;font-family:inherit">حذف</button>'+
+          '</div>';
+        }).join('')+'</div>'+
+        '<div class="two" style="margin-top:8px">'+
+          '<input class="field" id="bcAdd114" placeholder="باركود جديد" style="direction:ltr">'+
+          '<button type="button" class="btn ghost" id="bcAddBtn114">أضف</button>'+
+        '</div></div>';
+      host.insertAdjacentHTML('beforeend',html);
+      var box=document.getElementById('bcsList114');
+      if(box)box.addEventListener('click',function(e2){
+        var b=e2.target.closest('[data-bc114]'); if(!b)return;
+        var val=b.getAttribute('data-b'),act=b.getAttribute('data-bc114');
+        if(!it)return;
+        var arr=barcodesOf(it);
+        if(act==='del'){ arr=arr.filter(function(x){return x!==val;}); }
+        else { arr=[val].concat(arr.filter(function(x){return x!==val;})); }
+        setBarcodes(it,arr); save();
+        b.closest('.row').parentNode.innerHTML=arr.map(function(x,i){
+          return '<div class="row" style="margin:0;padding:6px 0;border-bottom:1px solid #eef1f6">'+
+            '<span style="direction:ltr;font-size:12.5px;font-weight:800">'+esc(x)+'</span>'+
+            (i===0?'<span class="pill ok" style="font-size:10px">رئيسي</span>':'')+
+            '<span class="spacer"></span>'+
+            (i>0?'<button type="button" data-bc114="primary" data-b="'+esc(x)+'" style="border:0;background:none;color:#17307f;font-weight:800;font-size:11.5px;font-family:inherit">اجعله رئيسي</button>':'')+
+            '<button type="button" data-bc114="del" data-b="'+esc(x)+'" style="border:0;background:none;color:#b91c1c;font-weight:800;font-size:11.5px;font-family:inherit">حذف</button>'+
+          '</div>';
+        }).join('');
+      });
+      var addBtn=document.getElementById('bcAddBtn114');
+      if(addBtn)addBtn.onclick=function(){
+        var inp=document.getElementById('bcAdd114');
+        var v=String(inp&&inp.value||'').replace(/\s+/g,'').trim();
+        if(!v)return;
+        if(!it){ try{toast('احفظ الصنف الأول بعدين ضيف باركوداته');}catch(e){} return; }
+        var arr=barcodesOf(it);
+        if(arr.indexOf(v)>-1)return;
+        var other=findByBarcode(v);
+        if(other&&other.id!==it.id){ try{toast('الباركود ده مربوط بـ «'+other.name+'»');}catch(e){} return; }
+        arr.push(v); setBarcodes(it,arr); save();
+        if(inp)inp.value='';
+        try{toast('اتضاف الباركود');}catch(e){}
+        var rows=document.getElementById('bcsList114');
+        if(rows)rows.innerHTML=arr.map(function(x,i){
+          return '<div class="row" style="margin:0;padding:6px 0;border-bottom:1px solid #eef1f6">'+
+            '<span style="direction:ltr;font-size:12.5px;font-weight:800">'+esc(x)+'</span>'+
+            (i===0?'<span class="pill ok" style="font-size:10px">رئيسي</span>':'')+
+            '<span class="spacer"></span>'+
+            (i>0?'<button type="button" data-bc114="primary" data-b="'+esc(x)+'" style="border:0;background:none;color:#17307f;font-weight:800;font-size:11.5px;font-family:inherit">اجعله رئيسي</button>':'')+
+            '<button type="button" data-bc114="del" data-b="'+esc(x)+'" style="border:0;background:none;color:#b91c1c;font-weight:800;font-size:11.5px;font-family:inherit">حذف</button>'+
+          '</div>';
+        }).join('');
+      };
+    },140);
+  };
+  /* كود الصنف يظهر في نتايج البحث في كل مكان */
+  var _posBody=posBodyHtml;
+  posBodyHtml=function(){
+    var h=_posBody.apply(null,arguments);
+    return h;
+  };
+  setTimeout(migrate,600);
+  window.__code114={next:nextCode,barcodes:barcodesOf,set:setBarcodes,migrate:migrate,unknown:unknownSheet,scan:function(c){return scanForPos(c);}};
 })();
 
 /* ==== _app3.js ==== */
