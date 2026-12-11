@@ -1,6 +1,5 @@
-/* أقرباذين — service worker (stale-while-revalidate) */
-var VERSION='b1796991422';
-var CACHE='aqr-shell-'+VERSION;
+/* أقرباذين — service worker (نسخة الاستقرار: شبكة أولًا والكاش للطوارئ) */
+var CACHE='aqr-shell-safe3';
 var SHELL=['./index.html','./pharmacy.html','./pharmacy.webmanifest','./drugs.json'];
 
 self.addEventListener('install',function(e){
@@ -9,40 +8,54 @@ self.addEventListener('install',function(e){
     return Promise.all(SHELL.map(function(u){
       return c.add(new Request(u,{cache:'reload'})).catch(function(){});
     }));
-  }));
+  }).catch(function(){}));
 });
 
 self.addEventListener('activate',function(e){
   e.waitUntil(caches.keys().then(function(keys){
     return Promise.all(keys.map(function(k){
-      if(k!==CACHE&&k.indexOf('aqr-shell-')===0)return caches.delete(k);
-    }));
-  }).then(function(){return self.clients.claim();}));
+      if(k!==CACHE&&k.indexOf('aqr-shell')===0)return caches.delete(k);
+    })).catch(function(){});
+  }).then(function(){return self.clients.claim();}).catch(function(){}));
 });
 
-/* قدّم المحفوظ فورًا وحدّث في الخلفية */
-function swr(e,req){
-  e.respondWith(caches.open(CACHE).then(function(c){
-    return c.match(req,{ignoreSearch:true}).then(function(hit){
-      var net=fetch(req,{cache:'no-store'}).then(function(r){
-        if(r&&r.ok){try{c.put(req,r.clone());}catch(err){}}
-        return r;
-      }).catch(function(){return null;});
-      if(hit){e.waitUntil(net);return hit;}
-      return net.then(function(r){
-        if(r)return r;
-        return c.match(req,{ignoreSearch:true}).then(function(h){
-          return h||new Response('',{status:504,statusText:'offline'});
-        });
-      });
-    });
-  }));
+function docKey(url){
+  return /\/$/.test(url.pathname)||/index\.html$/.test(url.pathname)||/pharmacy\.html$/.test(url.pathname);
 }
 
 self.addEventListener('fetch',function(e){
   var req=e.request;
-  if(req.method!=='GET')return;
-  var url=new URL(req.url);
+  if(!req||req.method!=='GET')return;
+  var url;
+  try{url=new URL(req.url);}catch(err){return;}
   if(url.origin!==location.origin)return;
-  swr(e,req);
+  try{
+    if(req.mode==='navigate'||docKey(url)){
+      e.respondWith(
+        fetch(req).then(function(r){
+          if(r&&r.ok){try{caches.open(CACHE).then(function(c){c.put(req,r.clone());}).catch(function(){});}catch(err){}}
+          return r;
+        }).catch(function(){
+          return caches.match(req,{ignoreSearch:true}).then(function(hit){
+            if(hit)return hit;
+            return caches.match('./index.html',{ignoreSearch:true}).then(function(h2){
+              return h2||fetch(req);
+            });
+          }).catch(function(){return fetch(req);});
+        })
+      );
+      return;
+    }
+    e.respondWith(
+      caches.match(req,{ignoreSearch:true}).then(function(hit){
+        if(hit)return hit;
+        return fetch(req).then(function(r){
+          if(r&&r.ok){try{caches.open(CACHE).then(function(c){c.put(req,r.clone());}).catch(function(){});}catch(err){}}
+          return r;
+        });
+      }).catch(function(){return fetch(req);})
+    );
+  }catch(err){
+    /* لو أي حاجة رمت، منسيبش الطلب يفشل — الشبكة تتولى */
+  }
 });
