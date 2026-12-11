@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796999468";
+var __BUILD__="b1797001964";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -14416,6 +14416,159 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     }
   }catch(e){}
   window.__desk100={on:true,path:(D.dataPath||'')};
+})();
+
+/* ==== _app101.js ==== */
+/* ================= build 101: إيصال ٨٠/٥٨ مم — نسخة عميل ونسخة داخلية ================= */
+(function(){
+  function st101(){return db.settings||{};}
+  function pay101(s){
+    var t=s.invType87||s.payType||'cash';
+    var map={cash:'كاش',visa:'فيزا',credit:'آجل',hold:'معلقة',delivery:'توصيل منزلي'};
+    if(map[t])return map[t];
+    return (s.payType==='credit')?'آجل':'كاش';
+  }
+  function rows101(s){
+    var out='';
+    (s.lines||[]).forEach(function(l){
+      var it=l.itemId?itemById(l.itemId):null;
+      var u=l.unit||'box';
+      var pr=(l.price!=null)?l.price:(it?priceFor(it,u):0);
+      var nm=it?dispNm(it):(l.name||'');
+      var uw=l.unitLabel||(it?unitWordFor(it,u,l.qty):'');
+      out+='<tr><td class="pd-i">'+esc(nm)+'</td>'+
+        '<td class="pd-c">'+esc((l.qty||0)+' '+uw)+'</td>'+
+        '<td class="pd-p">'+money(pr)+'</td>'+
+        '<td class="pd-t">'+money(round2(pr*(l.qty||0)-(l.disc||0)))+'</td></tr>';
+    });
+    return out;
+  }
+  function html101(s,internal){
+    var st=st101(), p=pdCfg66();
+    var cust=s.customerId?custById(s.customerId):null;
+    var showName=p.showName!==false;
+    var h='<div class="pd" data-paper="'+p.paper+'">';
+    h+='<div class="pd-head">';
+    h+='<div class="pd-brand">'+(p.showLogo!==false&&st.logo?'<img class="pd-logo" src="'+st.logo+'" alt="">':'')+
+       '<div class="pd-bt">'+(showName&&st.pharmacy?'<div class="pd-nm">'+esc(st.pharmacy)+'</div>':'')+
+       (st.address?'<div class="pd-ad">'+esc(st.address)+'</div>':'')+
+       (st.phone?'<div class="pd-ph" dir="ltr">'+esc(st.phone)+'</div>':'')+
+       '</div></div>';
+    h+='<div class="pd-title"><div class="pd-doc">'+(internal?'نسخة داخلية — فاتورة بيع':'فاتورة بيع')+'</div>'+
+       '<div class="pd-no">رقم <span dir="ltr">'+esc(String(s.no))+'</span></div></div></div>';
+    h+='<div class="pd-info">'+
+       '<div class="pd-kv"><span>التاريخ</span><b dir="ltr">'+fmtDate(s.at.slice(0,10))+'</b></div>'+
+       '<div class="pd-kv"><span>الوقت</span><b dir="ltr">'+fmtTime(s.at)+'</b></div>'+
+       '<div class="pd-kv"><span>العميل</span><b>'+esc(cust?cust.name:'عميل نقدي')+'</b></div>'+
+       '<div class="pd-kv"><span>الدفع</span><b>'+pay101(s)+'</b></div>'+
+       '</div>';
+    h+='<table class="pd-tbl"><thead><tr><th class="pd-i">الصنف</th><th class="pd-c">الكمية</th><th class="pd-p">السعر</th><th class="pd-t">الإجمالي</th></tr></thead><tbody>'+
+       rows101(s)+'</tbody></table>';
+    h+='<div class="pd-tot">';
+    h+='<div class="pd-tr"><span>الإجمالي</span><b>'+money(s.subtotal)+' ج.م</b></div>';
+    if(s.discount>0)h+='<div class="pd-tr"><span>خصم</span><b>− '+money(s.discount)+' ج.م</b></div>';
+    h+='<div class="pd-tr pd-grand"><span>الصافي المطلوب</span><b>'+money(s.total)+' ج.م</b></div>';
+    if(s.payType==='credit'||(s.invType87==='credit')){
+      h+='<div class="pd-tr"><span>مدفوع مقدمًا</span><b>'+money(s.paid)+' ج.م</b></div>';
+      h+='<div class="pd-tr pd-due"><span>المتبقي آجل</span><b>'+money(s.due)+' ج.م</b></div>';
+    }else{
+      h+='<div class="pd-tr"><span>المدفوع</span><b>'+money(s.paid)+' ج.م</b></div>';
+      h+='<div class="pd-tr"><span>الباقي</span><b>'+money(s.change)+' ج.م</b></div>';
+    }
+    if(internal){
+      var cost=(s.cost!=null)?s.cost:null;
+      if(cost==null){
+        cost=0;
+        (s.lines||[]).forEach(function(l){ try{ cost+=latestCost(l.itemId)*l.qty*unitFactor(itemById(l.itemId),l.unit||'box'); }catch(e){} });
+        cost=round2(cost);
+      }
+      var prof=(s.profit!=null)?s.profit:round2(s.total-cost);
+      h+='<div class="pd-tr"><span>التكلفة</span><b>'+money(cost)+' ج.م</b></div>';
+      h+='<div class="pd-tr"><span>ربح الفاتورة</span><b>'+money(prof)+' ج.م</b></div>';
+    }
+    h+='</div>';
+    h+='<div class="pd-foot"><div class="pd-thx">شكرًا لتعاملكم معانا — الفاتورة دي إثبات الشراء</div>'+
+       '<div class="pd-sm">الاستبدال خلال ٣ أيام بالفاتورة'+(st.phone?' · للاستفسار <span dir="ltr">'+esc(st.phone)+'</span>':'')+'</div></div>';
+    h+='</div>';
+    return h;
+  }
+  window.__rcpt101={html:html101,pay:pay101,render:function(paper,internal){
+    try{ db.settings=db.settings||{}; if(!db.settings.pharmacy){db.settings.pharmacy='صيدلية النور';db.settings.address='١٢ شارع الهرم، الجيزة';db.settings.phone='01025901223';} }catch(e){}
+    var it=(db.items||[])[0], it2=(db.items||[])[4];
+    var s={id:'t1',no:1042,at:new Date().toISOString(),customerId:null,
+      lines:[{itemId:it.id,qty:2,unit:'box'},{itemId:it2.id,qty:1,unit:'strip'}],
+      subtotal:120.5,discount:10.5,total:110,paid:120,change:10,due:0,payType:'cash',invType87:'cash',cost:84,profit:26};
+    var old=document.getElementById('printDoc'); if(old)old.remove();
+    var w=document.createElement('div'); w.id='printDoc';
+    w.innerHTML='<div class="pd-copy">'+html101(s,!!internal)+'</div>';
+    document.body.appendChild(w);
+    document.body.classList.add('pd-printing');
+    pdEnsureStyle66(); pdPageStyle66(paper,140);
+    return w.innerText.slice(0,300);
+  }};
+
+  function print101(s,internal){
+    pdEnsureStyle66();
+    var p=pdCfg66();
+    var old=document.getElementById('printDoc'); if(old)old.parentNode.removeChild(old);
+    var wrap=document.createElement('div'); wrap.id='printDoc';
+    wrap.innerHTML='<div class="pd-copy">'+html101(s,internal)+'</div>';
+    document.body.appendChild(wrap);
+    var hmm=0;
+    if(p.paper!=='a4'){
+      wrap.setAttribute('data-measure','1');
+      var pdEl=wrap.querySelector('.pd');
+      var px=pdEl?pdEl.getBoundingClientRect().height:0;
+      wrap.removeAttribute('data-measure');
+      hmm=Math.ceil((px/3.7795)+7);
+    }
+    pdPageStyle66(p.paper,hmm);
+    document.body.classList.add('pd-printing');
+    var finish=function(){ setTimeout(pdCleanup66,500); };
+    if(window.aqrDesktop&&window.aqrDesktop.print){
+      window.aqrDesktop.print().then(function(r){
+        if(!r||r.ok===false){ try{toast('الطابعة مش متاحة أو مش متصلة — الفاتورة محفوظة في البرنامج');}catch(e){} }
+        finish();
+      }).catch(function(){ try{toast('مش قادر أوصل للطابعة');}catch(e){} finish(); });
+    }else{
+      try{ window.print(); }catch(e){ try{toast('مش قادر أفتح نافذة الطباعة');}catch(_){} }
+      finish();
+    }
+    return true;
+  }
+  window.__print101=print101;
+
+  /* زر النسخة الداخلية جوه شاشة الإيصال */
+  var _rs=receiptSheet;
+  receiptSheet=function(s){
+    _rs(s);
+    setTimeout(function(){
+      try{
+        var anchor=document.querySelector('[data-act="rcpt-wa"]');
+        if(!anchor||document.getElementById('rcptInt101'))return;
+        var b=document.createElement('button');
+        b.id='rcptInt101';b.className='btn ghost';b.setAttribute('data-act','rcpt-int101');b.setAttribute('data-id',s.id);
+        b.textContent='نسخة داخلية';
+        anchor.parentNode.insertBefore(b,anchor.nextSibling);
+      }catch(e){}
+    },60);
+  };
+  document.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('[data-act]'):null;
+    if(!el)return;
+    if(el.getAttribute('data-act')==='rcpt-int101'){
+      var id=el.getAttribute('data-id');
+      var sale=(db.sales||[]).filter(function(x){return x.id===id;})[0];
+      if(sale)print101(sale,true);
+      return;
+    }
+    if(el.getAttribute('data-act')==='rcpt-print2'){
+      var id2=el.getAttribute('data-id');
+      var sale2=(db.sales||[]).filter(function(x){return x.id===id2;})[0];
+      if(sale2){ e.stopPropagation(); print101(sale2,false); }
+      return;
+    }
+  },true);
 })();
 
 /* ==== _app3.js ==== */
