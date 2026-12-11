@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797014587";
+var __BUILD__="b1797014813";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -14992,6 +14992,158 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     try{ setCartUnit(key,el.value); }catch(err){}
   },true);
   window.__card104={fields:FIELDS,forms:FORMS};
+})();
+
+/* ==== _app105.js ==== */
+/* ================= build 105: صرف نقدية / قبض نقدية بمستند ================= */
+(function(){
+  window.__m105=1;
+  function nextDoc105(dir){
+    if(!db.seq)db.seq={sale:1,pur:1};
+    if(!db.seq.io105)db.seq.io105=1;
+    return (dir==='out'?'ص':'ق')+'-'+String(db.seq.io105++).padStart(4,'0');
+  }
+  function benBalance(type,id){
+    if(type==='customer'&&id){ try{return round2(balanceOf(id));}catch(e){return 0;} }
+    if(type==='supplier'&&id){ try{return round2(supBalance21?supBalance21(id):0);}catch(e){return 0;} }
+    return 0;
+  }
+  function sheet105(dir){
+    ui.io105={dir:dir,type:'customer',id:'',box:'daily'};
+    var title=dir==='out'?'صرف نقدية':'قبض نقدية';
+    var h='<div class="card" style="margin-top:4px">'+
+      '<div class="row" style="margin:0"><span class="muted">رقم المستند</span><span class="spacer"></span><b id="ioNo105">—</b></div>'+
+      '<div class="row" style="margin:0"><span class="muted">التاريخ والوقت</span><span class="spacer"></span><b>'+esc(fmtDate(todayISO()))+' · '+esc(fmtTime(new Date().toISOString()))+'</b></div>'+
+      '</div>'+
+      '<label class="f">النوع</label><div class="two">'+
+        '<button class="btn primary" data-act="io-type105" data-v="customer" id="ioTC">عميل</button>'+
+        '<button class="btn ghost" data-act="io-type105" data-v="supplier" id="ioTS">مورد</button>'+
+      '</div>'+
+      '<label class="f" for="ioSearch105">كود أو اسم المستفيد</label>'+
+      '<input class="field" id="ioSearch105" placeholder="ابحث بالكود أو الاسم">'+
+      '<div id="ioResults105" class="small" style="margin-top:6px"></div>'+
+      '<div class="card" style="margin-top:8px;padding:10px"><div class="row" style="margin:0"><span class="muted">الرصيد الحالي</span><span class="spacer"></span><b id="ioBal105">0.00 ج.م</b></div>'+
+        '<div class="row" style="margin:0"><span class="muted">بعد الحركة</span><span class="spacer"></span><b id="ioAfter105">0.00 ج.م</b></div></div>'+
+      '<label class="f" for="ioAmt105">القيمة المنصرفة (ج.م)</label>'+
+      '<input class="field" id="ioAmt105" type="number" inputmode="decimal" min="0" step="0.5" style="font-size:20px;text-align:center;font-weight:800">'+
+      '<label class="f">من/إلى</label><div class="two">'+
+        '<button class="btn primary" data-act="io-box105" data-v="daily" id="ioBD">الدرج اليومي</button>'+
+        '<button class="btn ghost" data-act="io-box105" data-v="main" id="ioBM">الخزنة الرئيسية</button>'+
+      '</div>'+
+      '<div class="small muted" id="ioBoxBal105" style="margin-top:4px"></div>'+
+      '<label class="f" for="ioNote105">ملاحظات</label>'+
+      '<input class="field" id="ioNote105" placeholder="اختياري">'+
+      '<div class="err hidden" id="ioErr105"></div>'+
+      '<button class="btn primary wide" data-act="io-save105" id="ioSave105" style="margin-top:12px">حفظ</button>';
+    openSheet(title,h);
+    setTimeout(function(){
+      var n=document.getElementById('ioNo105'); if(n)n.textContent=(ui.io105.dir==='out'?'ص':'ق')+'-'+(String((db.seq&&db.seq.io105)||1).padStart(4,'0'));
+      paint105();
+      var s=document.getElementById('ioSearch105');
+      if(s)s.addEventListener('input',function(){renderResults105(s.value);});
+      var a=document.getElementById('ioAmt105');
+      if(a)a.addEventListener('input',function(){paint105();});
+      renderResults105('');
+    },80);
+  }
+  function renderResults105(q){
+    var box=document.getElementById('ioResults105'); if(!box)return;
+    var list=ui.io105.type==='customer'?(db.customers||[]):(db.suppliers||[]);
+    q=String(q||'').trim().toLowerCase();
+    var rows=list.filter(function(x){return !q||String(x.name||'').toLowerCase().indexOf(q)>-1||String(x.code||x.id).toLowerCase().indexOf(q)>-1;}).slice(0,6);
+    box.innerHTML=rows.length?rows.map(function(x){
+      return '<button class="resline" data-act="io-pick105" data-id="'+esc(x.id)+'" style="width:100%;text-align:start;padding:6px;border:0;background:none;font-family:inherit">'+
+        '<b>'+esc(x.name)+'</b> <span class="muted">· '+esc(x.code||'')+' · رصيد '+money(benBalance(ui.io105.type,x.id))+'</span></button>';
+    }).join(''):'<span class="muted">مفيش نتائج</span>';
+  }
+  function paint105(){
+    var i=ui.io105;
+    var t=document.getElementById('ioTC'), s=document.getElementById('ioTS');
+    if(t)t.className='btn '+(i.type==='customer'?'primary':'ghost');
+    if(s)s.className='btn '+(i.type==='supplier'?'primary':'ghost');
+    var d=document.getElementById('ioBD'), m=document.getElementById('ioBM');
+    if(d)d.className='btn '+(i.box==='daily'?'primary':'ghost');
+    if(m)m.className='btn '+(i.box==='main'?'primary':'ghost');
+    var bal=benBalance(i.type,i.id);
+    var amt=parseFloat((document.getElementById('ioAmt105')||{}).value||'0')||0;
+    var after=i.dir==='out'?bal-amt:bal+amt;
+    var b1=document.getElementById('ioBal105'); if(b1)b1.textContent=money(bal)+' ج.م';
+    var b2=document.getElementById('ioAfter105'); if(b2)b2.textContent=money(after)+' ج.م';
+    var bb=document.getElementById('ioBoxBal105'); if(bb)bb.textContent='رصيد '+(i.box==='daily'?'الدرج اليومي':'الخزنة الرئيسية')+': '+money(boxBalance(i.box))+' ج.م';
+    var save=document.getElementById('ioSave105');
+    if(save){
+      var overBox=i.dir==='out'&&amt>boxBalance(i.box)+0.004;
+      save.disabled=!!overBox;
+      save.style.opacity=overBox?'0.5':'1';
+    }
+  }
+  function save105(){
+    var i=ui.io105, err=document.getElementById('ioErr105');
+    var amt=round2(Math.max(0,parseFloat((document.getElementById('ioAmt105')||{}).value||'0')||0));
+    var note=((document.getElementById('ioNote105')||{}).value||'').trim();
+    function fail(m){ if(err){err.textContent=m;err.classList.remove('hidden');} }
+    if(!i.id)return fail('اختار المستفيد الأول.');
+    if(!amt)return fail('اكتب القيمة.');
+    if(i.dir==='out'&&amt>boxBalance(i.box)+0.004)return fail('مفيش رصيد كفاية في '+(i.box==='daily'?'الدرج':'الخزنة')+' — المتاح '+money(boxBalance(i.box))+' ج.م.');
+    var bal=benBalance(i.type,i.id);
+    var isLoan=false;
+    if(i.dir==='out'&&bal>0&&amt>bal+0.004){
+      if(!confirm('المبلغ أكبر من المستحق على المستفيد ('+money(bal)+' ج.م). تسجيل الفرق كسلفة؟'))return fail('اتلغى الصرف.');
+      isLoan=true;
+    }
+    if(i.dir==='out'&&bal<=0.004){
+      if(!confirm('المستفيد ملهوش رصيد مستحق. تسجيلها كسلفة؟'))return fail('اتلغى الصرف.');
+      isLoan=true;
+    }
+    var doc=nextDoc105(i.dir);
+    var ben=beneficiary(i);
+    db.cash.push({id:uid(),at:new Date().toISOString(),dir:i.dir,amount:amt,kind:'io105',
+      ref:(i.dir==='out'?'صرف ':'قبض ')+doc+' — '+(ben?ben.name:'')+(note?' · '+note:''),
+      box:i.box,by:whoNow(),doc105:doc,benType105:i.type,benId105:i.id,benName105:ben?ben.name:'',loan105:isLoan,note105:note});
+    save();closeSheet();render();
+    try{toast('اتسجل '+doc+' بقيمة '+money(amt)+' ج.م');}catch(e){}
+  }
+  function beneficiary(i){
+    var list=i.type==='customer'?(db.customers||[]):(db.suppliers||[]);
+    return list.filter(function(x){return x.id===i.id;})[0]||null;
+  }
+  function reverse105(doc){
+    var c=(db.cash||[]).filter(function(x){return x.doc105===doc;})[0];
+    if(!c)return;
+    if(c.rev105){try{toast('المستند ده معكوس بالفعل');}catch(e){}return;}
+    if(!confirm('عكس المستند '+doc+'؟'))return;
+    db.cash.push({id:uid(),at:new Date().toISOString(),dir:(c.dir==='out'?'in':'out'),amount:c.amount,kind:'io105-rev',
+      ref:'عكس '+doc,box:c.box||'daily',by:whoNow(),doc105:doc+'-ع',revOf105:doc});
+    c.rev105=true; save(); render();
+    try{toast('اتعكس '+doc);}catch(e){}
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('[data-act]'):null; if(!el)return;
+    var a=el.getAttribute('data-act'), v=el.getAttribute('data-v'), id=el.getAttribute('data-id');
+    if(a==='io-out105'){ e.preventDefault(); sheet105('out'); return; }
+    if(a==='io-in105'){ e.preventDefault(); sheet105('in'); return; }
+    if(a==='io-type105'){ ui.io105.type=v; ui.io105.id=''; paint105(); renderResults105(''); return; }
+    if(a==='io-box105'){ ui.io105.box=v; paint105(); return; }
+    if(a==='io-pick105'){ ui.io105.id=id; paint105(); renderResults105(''); return; }
+    if(a==='io-save105'){ e.preventDefault(); save105(); return; }
+    if(a==='io-rev105'){ e.preventDefault(); reverse105(el.getAttribute('data-doc')); return; }
+  },true);
+  /* أزرار في شاشة الخزينة */
+  function inject(){
+    try{
+      if(document.getElementById('ioBtns105'))return;
+      var anchor=document.querySelector('[data-act="cash-add"]');
+      if(!anchor)return;
+      var w=document.createElement('div');
+      w.id='ioBtns105'; w.className='two'; w.style.margin='0 0 10px';
+      w.innerHTML='<button class="btn primary" data-act="io-out105">صرف نقدية</button>'+
+                  '<button class="btn ghost" data-act="io-in105">قبض نقدية</button>';
+      anchor.parentNode.insertBefore(w,anchor.nextSibling);
+    }catch(e){}
+  }
+  try{new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setTimeout(inject,900);
+  window.__io105={sheet:sheet105,save:save105,reverse:reverse105,doc:nextDoc105};
 })();
 
 /* ==== _app3.js ==== */
