@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797016220";
+var __BUILD__="b1797016983";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -15469,6 +15469,137 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     },170);
   };
   window.__scan108={hit:hit,manual:manualBtn};
+})();
+
+/* ==== _app109.js ==== */
+/* ================= build 109: تشخيص الاسكنر + قراءة الفيديو الكامل ================= */
+(function(){
+  window.__m109=1;
+  var last={code:'',t:0};
+  var D={attempts:0,path:'-',err:'',bd:'?',fmts:'',zx:''};
+  function diagLine(){
+    var w=document.getElementById('scanwrap'); if(!w)return null;
+    var d=document.getElementById('diag109');
+    if(!d){
+      d=document.createElement('div');
+      d.id='diag109';
+      d.style.cssText='position:fixed;inset-inline:0;bottom:0;padding:4px 8px calc(4px + env(safe-area-inset-bottom));font:11px/1.35 monospace;direction:ltr;text-align:left;color:#9fe3c0;background:rgba(0,0,0,.55);z-index:95;white-space:pre-wrap;pointer-events:none';
+      w.appendChild(d);
+    }
+    return d;
+  }
+  function diag(extra){
+    var d=diagLine(); if(!d)return;
+    d.textContent='BD:'+D.bd+' ['+(D.fmts||'-')+'] zx:'+(D.zx||'-')+
+      '\npath:'+D.path+' tries:'+D.attempts+' hit:'+(D.hit||'-')+(extra?' '+extra:'')+
+      (D.err?'\nerr:'+D.err.slice(0,90):'');
+  }
+  function msg(m){try{var e=document.getElementById('scanMsg');if(e)e.textContent=m;}catch(x){}}
+  function hit(code){
+    code=String(code||'').trim(); if(!code)return false;
+    var now=Date.now();
+    if(code===last.code&&now-last.t<1200)return true;
+    last.code=code; last.t=now;
+    D.hit=code;
+    onScanned(code); return true;
+  }
+  function mkCanvas(){
+    var cv=document.getElementById('scanCv109');
+    if(!cv){cv=document.createElement('canvas');cv.id='scanCv109';cv.style.display='none';document.body.appendChild(cv);}
+    return cv;
+  }
+  function grab(v,cv,box){
+    var vw=v.videoWidth|0, vh=v.videoHeight|0;
+    if(!vw||!vh)return null;
+    var x=0,y=0,w=vw,h=vh;
+    if(box){x=box.x;y=box.y;w=box.w;h=box.h;}
+    var maxW=box?900:1100;
+    var scale=w>maxW?maxW/w:1;
+    cv.width=Math.max(1,Math.round(w*scale));
+    cv.height=Math.max(1,Math.round(h*scale));
+    if(cv.width<2||cv.height<2)return null;
+    var ctx=cv.getContext('2d',{willReadFrequently:true});
+    try{ctx.drawImage(v,x,y,w,h,0,0,cv.width,cv.height);}catch(e){D.err='draw:'+e.message;return null;}
+    return cv;
+  }
+  function reticleBox(v){
+    var st=v.getBoundingClientRect();
+    var f=document.querySelector('#scanwrap .scanframe');
+    if(!f||!st.width||!st.height)return null;
+    var r=f.getBoundingClientRect();
+    var vw=v.videoWidth, vh=v.videoHeight;
+    var s=Math.max(st.width/vw, st.height/vh);
+    var dw=vw*s, dh=vh*s, ox=(st.width-dw)/2, oy=(st.height-dh)/2;
+    var x=(r.left-st.left-ox)/s, y=(r.top-st.top-oy)/s, w=r.width/s, h=r.height/s;
+    x=Math.max(0,Math.min(vw-8,x)); y=Math.max(0,Math.min(vh-8,y));
+    w=Math.min(vw-x,w); h=Math.min(vh-y,h);
+    if(w<20||h<10)return null;
+    return {x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h)};
+  }
+  startDecoding=async function(){
+    var v=document.getElementById('scanVideo');
+    var cv=mkCanvas();
+    var img=document.getElementById('scanImg109');
+    if(!img){img=new Image();img.id='scanImg109';}
+    D.attempts=0; D.err=''; D.path='-';
+    if(window.BarcodeDetector){
+      D.bd='yes';
+      try{ D.fmts=(await window.BarcodeDetector.getSupportedFormats()).join(','); }
+      catch(e){ D.bd='yes'; D.fmts='formatsErr'; D.err='formats:'+e.message; }
+    } else { D.bd='no'; }
+    var det=null;
+    if(window.BarcodeDetector){
+      var want=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code','data_matrix','pdf417']
+        .filter(function(f){return (D.fmts||'').indexOf(f)>-1;});
+      if(!want.length)want=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code'];
+      try{ det=new window.BarcodeDetector({formats:want}); D.zx='not-needed'; }
+      catch(e){ D.err='ctor:'+e.message; det=null; }
+    }
+    var zx=null;
+    if(!det){
+      if(!window.ZXing){ try{await ensureZXing();}catch(e){ D.err='zxload:'+(e&&e.message||e); } }
+      if(window.ZXing&&window.ZXing.BrowserMultiFormatReader){
+        try{
+          var hints=new Map();
+          hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.CODE_93,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.CODABAR,ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.DATA_MATRIX,ZXing.BarcodeFormat.PDF_417]);
+          hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+          zx=new ZXing.BrowserMultiFormatReader(hints);
+          D.zx='ready';
+        }catch(e){ D.zx='ctorErr'; D.err='zxctor:'+e.message; }
+      } else D.zx='missing';
+    }
+    if(!det&&!zx){ msg('قارئ الباركود مش متاح. اكتب الباركود بإيدك.'); diag('NO_DECODER'); return; }
+    diag();
+    var phase=0;
+    scan.timer=setInterval(async function(){
+      if(!scan.active)return;
+      if(v.readyState<2){ diag('video readyState='+v.readyState); return; }
+      D.attempts++;
+      var box=null;
+      if(phase>0)box=reticleBox(v);
+      D.path=(box?'reticle':'full');
+      var c=grab(v,cv,box);
+      if(!c){ diag(); phase=phase?0:1; return; }
+      try{
+        if(det){
+          var codes=await det.detect(c);
+          if(codes&&codes.length&&codes[0].rawValue){ hit(codes[0].rawValue); return; }
+        } else if(zx){
+          var url=c.toDataURL('image/jpeg',0.85);
+          await new Promise(function(res){img.onload=res;img.onerror=res;img.src=url;});
+          var res2=await zx.decodeFromImageElement(img);
+          if(res2&&res2.getText&&res2.getText()){ hit(res2.getText()); return; }
+        }
+        D.err='';
+      }catch(e){
+        var m=(e&&e.message)||String(e);
+        if(!/NotFound|No MultiFormat|not found/i.test(m))D.err=m;
+      }
+      phase=(phase+1)%4;
+      diag();
+    },200);
+  };
+  window.__scan109={diag:diag,state:D};
 })();
 
 /* ==== _app3.js ==== */
