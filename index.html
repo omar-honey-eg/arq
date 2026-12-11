@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797010839";
+var __BUILD__="b1797010955";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -14782,7 +14782,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       if(window.__rev102)__rev102.reverse(s2,(s2.payType==='credit'&&s2.customerId)?'credit':'cash');
       render();return;
     }
-    if(a==='inv103-go'){route='inv103';render();return;}
+    if(a==='inv103-go'||a==='inv-list'){route='inv103';render();return;}
   },true);
   document.addEventListener('input',function(e){
     if(e.target&&e.target.id==='inv103q'){ui.f103.q=e.target.value;var v=document.getElementById('view');if(v){v.innerHTML=view103();var q=document.getElementById('inv103q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}}
@@ -14802,6 +14802,16 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   }
   try{new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});}catch(e){}
   setTimeout(inject,1000);
+  /* F7 بيضغط على data-act="inv-list" — عنصر مخفي بيوصّل للشاشة */
+  try{
+    if(!document.querySelector('[data-act="inv-list"]')){
+      var hb=document.createElement('button');
+      hb.setAttribute('data-act','inv-list');
+      hb.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+      hb.textContent='آخر الفواتير';
+      document.body.appendChild(hb);
+    }
+  }catch(e){}
 })();
 
 /* ==== _app3.js ==== */
