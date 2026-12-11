@@ -7607,7 +7607,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1796983078";
+var __BUILD__="b1796983478";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -13039,6 +13039,153 @@ window.__auth84={
   users:function(){return userList().map(function(u){return {id:u.id,name:u.name,username:u.username,auth:u.auth?u.auth.alg:null};});},
   screen:function(){var l=userList();return !l.length?'setup':(!hasLogin84()?'migrate':'lock');},
   show:function(){lockShow70();}
+};
+
+/* ==== _app85.js ==== */
+/* ================= build 85: زر رجوع الموبايل + جلسة ٣٠ يوم ================= */
+
+/* ---------- ١) الجلسة ---------- */
+var SESS85='arq.session.v1', SESS_DAYS85=30;
+
+function getSess85(){
+  try{
+    var raw=localStorage.getItem(SESS85);
+    if(!raw)return null;
+    var s=JSON.parse(raw);
+    if(!s||!s.uid||!s.exp||s.exp<Date.now()){localStorage.removeItem(SESS85);return null;}
+    var u=null;userList().forEach(function(x){if(x.id===s.uid)u=x;});
+    if(!u){localStorage.removeItem(SESS85);return null;}
+    return {sess:s,user:u};
+  }catch(e){return null;}
+}
+function setSess85(u){
+  try{localStorage.setItem(SESS85,JSON.stringify({uid:u.id,exp:Date.now()+SESS_DAYS85*86400000,at:Date.now(),r:Math.random().toString(36).slice(2)}));}catch(e){}
+}
+function clearSess85(){try{localStorage.removeItem(SESS85);}catch(e){}}
+
+function resume85(u){
+  db.currentUserId=u.id;
+  db.meta=db.meta||{};
+  db.meta.lastUserId=u.id;
+  save();
+  try{lockHide70();}catch(e){}
+  try{applyNav70();}catch(e){}
+  try{if(!routeOk70(route))route=firstRoute70();}catch(e){}
+  try{render();}catch(e){}
+  try{idleReset70();}catch(e){}
+}
+
+var force85=false;
+var _lockShow85=lockShow70;
+lockShow70=function(){
+  if(!force85){
+    var s=getSess85();
+    if(s){resume85(s.user);return;}
+  }
+  return _lockShow85.apply(null,arguments);
+};
+var _lockEnter85=lockEnter70;
+lockEnter70=function(u){
+  setSess85(u);
+  return _lockEnter85.apply(null,arguments);
+};
+var _idle85=idleReset70;
+idleReset70=function(){
+  try{clearTimeout(LOCK70.timer);}catch(e){}
+  if(getSess85())return;
+  return _idle85.apply(null,arguments);
+};
+
+document.addEventListener('click',function(e){
+  var el=e.target.closest?e.target.closest('[data-act]'):null;
+  if(!el)return;
+  var a=el.getAttribute('data-act');
+  if(a==='user-out'){clearSess85();force85=true;setTimeout(function(){force85=false;},0);return;}
+  if(a==='lock-now'){force85=true;setTimeout(function(){force85=false;},0);return;}
+},true);
+
+/* ---------- ٢) زر الرجوع (الموبايل + زر البرنامج) ---------- */
+var armed85=false,popping85=false,leaving85=false;
+
+function arm85(){
+  if(armed85)return;
+  try{history.pushState({arq85:1},'');armed85=true;}catch(e){}
+}
+function sheetOpen85(){
+  try{if(typeof sheetOpen!=='undefined'&&sheetOpen)return true;}catch(e){}
+  var sc=document.getElementById('scanwrap');
+  if(sc&&!sc.classList.contains('hidden'))return true;
+  return false;
+}
+function closeTop85(){
+  try{if(typeof sheetOpen!=='undefined'&&sheetOpen){closeSheet();return true;}}catch(e){}
+  var sc=document.getElementById('scanwrap');
+  if(sc&&!sc.classList.contains('hidden')){
+    var x=document.getElementById('scanClose');
+    if(x){x.click();return true;}
+  }
+  return false;
+}
+function goHome85(){
+  popping85=true;
+  try{route='home';render();}finally{popping85=false;}
+  try{window.scrollTo({top:0,behavior:'smooth'});}catch(e){}
+  armed85=false;
+}
+function handleBack85(){
+  armed85=false;
+  if(closeTop85()){if(route!=='home')arm85();return;}
+  if(route!=='home'){goHome85();return;}
+  armed85=false;
+  leaving85=true;
+  setTimeout(function(){leaving85=false;},700);
+  try{history.back();}catch(e){}
+}
+
+var _render85=render;
+render=function(){
+  var out=_render85.apply(null,arguments);
+  if(route!=='home'&&!armed85&&!popping85)arm85();
+  return out;
+};
+
+window.addEventListener('popstate',function(){
+  if(leaving85){leaving85=false;return;}
+  handleBack85();
+});
+
+/* زر الرجوع اللي جوه البرنامج يمشي بنفس المنطق */
+goBack82=function(){
+  if(closeTop85()){if(route!=='home')arm85();return;}
+  if(route!=='home'){
+    if(armed85){try{history.back();}catch(e){goHome85();}}
+    else goHome85();
+  }
+};
+
+/* أي شيت مفتوح يبقى ليه خطوة رجوع */
+try{
+  var _openSheet85=openSheet;
+  openSheet=function(){
+    arm85();
+    return _openSheet85.apply(null,arguments);
+  };
+}catch(e){}
+
+/* لو البرنامج اتفتح على شاشة جوه، جهّز سجل الرجوع */
+if(route!=='home')arm85();
+
+/* لو فيه جلسة سارية، افتح على طول */
+(function(){
+  var s=getSess85();
+  if(s&&(!db.currentUserId||(typeof LOCK70!=='undefined'&&LOCK70.locked)))resume85(s.user);
+})();
+
+window.__nav85={
+  armed:function(){return armed85;},
+  back:function(){handleBack85();},
+  session:function(){var s=getSess85();return s?{uid:s.user.id,name:s.user.name,exp:s.sess.exp,daysLeft:Math.round((s.sess.exp-Date.now())/86400000)}:null;},
+  clear:function(){clearSess85();}
 };
 
 /* ==== _app3.js ==== */
