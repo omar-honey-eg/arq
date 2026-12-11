@@ -1,7 +1,7 @@
 {
   "name": "arq-app",
   "productName": "Agzakhana",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "أجزخانة — برنامج إدارة صيدلية",
   "main": "electron-main.js",
   "author": "Omar Hamdy",
