@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797018913";
+var __BUILD__="b1797019019";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -15793,6 +15793,71 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   '}';
   document.head.appendChild(st);
   window.__shape112=shape;
+})();
+
+/* ==== _app113.js ==== */
+/* ================= build 113: ضبط هوامش البيع + قائمة المرتجعات + نقل عكس الفاتورة ================= */
+(function(){
+  window.__m113=1;
+  function txt(e){return (e&&e.textContent||'').trim();}
+  function shape113(){
+    var v=document.getElementById('view');
+    if(!v||!v.querySelector('#posBody'))return;
+    /* ١) شريط تحت: شيل «عكس / فتح فاتورة» */
+    var bar=v.querySelector('.checkbar');
+    if(bar){
+      [].slice.call(bar.querySelectorAll('button')).forEach(function(b){
+        if(/عكس|فتح فاتورة/.test(txt(b)))b.style.display='none';
+      });
+    }
+    /* ٢) الهيدر: زرار واحد للمرتجعات + قائمة */
+    var hd=document.querySelector('header .wrap')||document.querySelector('header');
+    if(hd){
+      var old=[].slice.call(hd.querySelectorAll('button')).filter(function(b){return /^مرتجعات$/.test(txt(b));});
+      old.forEach(function(b){b.style.display='none';});
+      var mine=document.getElementById('retBtn112');
+      if(mine&&!mine.__menu113){
+        mine.__menu113=1;
+        mine.onclick=function(ev){
+          ev.preventDefault();ev.stopPropagation();
+          var ex=document.getElementById('retMenu113'); if(ex){ex.remove();return;}
+          var m=document.createElement('div');
+          m.id='retMenu113';
+          m.style.cssText='position:fixed;top:64px;inset-inline-start:16px;z-index:9999;background:#fff;border-radius:16px;box-shadow:0 14px 34px rgba(15,23,42,.18);padding:8px;min-width:190px;direction:rtl';
+          m.innerHTML='<button data-m113="sale" style="display:block;width:100%;text-align:start;border:0;background:none;padding:11px 12px;border-radius:12px;font-family:inherit;font-weight:800;font-size:13.5px;color:#17307f">مرتجع بيع</button>'+
+                      '<button data-m113="pur" style="display:block;width:100%;text-align:start;border:0;background:none;padding:11px 12px;border-radius:12px;font-family:inherit;font-weight:800;font-size:13.5px;color:#17307f">مرتجع توريد</button>';
+          document.body.appendChild(m);
+          m.addEventListener('click',function(e2){
+            var b2=e2.target.closest('[data-m113]'); if(!b2)return;
+            var kind=b2.getAttribute('data-m113');
+            m.remove();
+            var src=[].slice.call(v.querySelectorAll('.chips:not(.inv87) button, .chips:not(.inv87) a'));
+            var hit=src.filter(function(x){return kind==='sale'?/بيع/.test(txt(x)):/توريد|مورد/.test(txt(x));})[0]||src[0];
+            if(hit)hit.click();
+          },true);
+          setTimeout(function(){document.addEventListener('click',function h(e3){ if(!m.contains(e3.target)){m.remove();document.removeEventListener('click',h,true);} },true);},0);
+        };
+      }
+    }
+    /* ٣) تقليل الفراغ بين البحث والنتايج */
+    var body=document.getElementById('posBody');
+    if(body){ body.style.marginTop='0'; body.style.paddingTop='0'; }
+    var sb=v.querySelector('.searchbar'); if(sb)sb.style.marginBottom='0';
+  }
+  setTimeout(function(){
+    var v=document.getElementById('view');
+    if(v)new MutationObserver(shape113).observe(v,{childList:true,subtree:false});
+    shape113();
+  },1000);
+  document.addEventListener('click',function(){setTimeout(shape113,90);},true);
+  var st=document.createElement('style');
+  st.textContent='#view:has(#posBody){gap:6px!important}'+
+    '#view:has(#posBody)> .searchbar{margin:0!important}'+
+    '#view:has(#posBody)> #posBody{margin-top:0!important}'+
+    '#posBody > .empty{margin-top:6px!important}'+
+    '#view:has(#posBody)> .row112{margin-bottom:0!important}';
+  document.head.appendChild(st);
+  window.__shape113=shape113;
 })();
 
 /* ==== _app3.js ==== */
