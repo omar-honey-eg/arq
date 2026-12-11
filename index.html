@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797021616";
+var __BUILD__="b1797021841";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -15783,7 +15783,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     },4000);
   }catch(e){}
   var st=document.createElement('style');
-  st.textContent='#syncwarn99{display:none!important}'+
+  st.textContent='#syncwarn99,#bkBar69{display:none!important}'+
     '@media(min-width:1024px){'+
     '#view:has(#posBody){display:flex!important;flex-direction:column!important;gap:10px!important}'+
     '#view:has(#posBody)>*{width:100%!important;max-width:100%!important;box-sizing:border-box}'+
@@ -16063,6 +16063,53 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   };
   setTimeout(migrate,600);
   window.__code114={next:nextCode,barcodes:barcodesOf,set:setBarcodes,migrate:migrate,unknown:unknownSheet,scan:function(c){return scanForPos(c);}};
+})();
+
+/* ==== _app115.js ==== */
+/* ================= build 115: أكواد رقمية متسلسلة + الكود في سطور الفاتورة ================= */
+(function(){
+  window.__m115=1;
+  var START=1001;
+  function isNum(c){return /^\d+$/.test(String(c||''));}
+  function maxNum(){
+    var mx=START-1;
+    (db.items||[]).forEach(function(it){ if(isNum(it.code)){var n=parseInt(it.code,10); if(n>mx&&n<99999999)mx=n;} });
+    return mx;
+  }
+  function nextNum(){ return String(maxNum()+1); }
+  function migrateNums(){
+    var changed=false;
+    var list=(db.items||[]).slice().sort(function(a,b){return String(a.at||'')<String(b.at||'')?-1:1;});
+    list.forEach(function(it){
+      if(!isNum(it.code)){ it.code=nextNum(); changed=true; }
+    });
+    if(changed){ try{save();}catch(e){} }
+  }
+  /* الكود في سطور السلة (موبايل) */
+  function tagCart(){
+    try{
+      var v=document.getElementById('view'); if(!v)return;
+      [].slice.call(v.querySelectorAll('[data-act="cart-inc"][data-id]')).forEach(function(btn){
+        var line=btn.closest('.cline, .cartline, .resline, li, div');
+        if(!line||line.querySelector('.code115'))return;
+        var it=itemById(btn.getAttribute('data-id'));
+        if(!it)return;
+        var nm=line.querySelector('.nm b, b');
+        if(!nm)return;
+        var s=document.createElement('span');
+        s.className='code115';
+        s.style.cssText='display:inline-block;direction:ltr;font-size:10.5px;font-weight:800;color:#5b6b86;background:#eef2f9;border-radius:8px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle';
+        s.textContent=codeOf(it);
+        nm.appendChild(s);
+      });
+    }catch(e){}
+  }
+  setTimeout(function(){ migrateNums(); tagCart(); },900);
+  document.addEventListener('click',function(){setTimeout(tagCart,120);},true);
+  var st=document.createElement('style');
+  st.textContent='#view .code115{font-variant-numeric:tabular-nums}';
+  document.head.appendChild(st);
+  window.__code115={next:nextNum,migrate:migrateNums,tag:tagCart,openCard:function(id){var it=id?itemById(id):db.items[0];if(it)itemForm(it);}};
 })();
 
 /* ==== _app3.js ==== */
