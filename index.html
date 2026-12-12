@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797031176";
+var __BUILD__="b1797037636";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16305,6 +16305,99 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return res;
   };
   window.__buy117={net:recalcNet,auto:autoPrices};
+})();
+
+/* ==== _app118.js ==== */
+/* ================= build 118: توصيل صافي الشراء بتكلفة المخزون ================= */
+(function(){
+  window.__m118=1;
+  function num(v){var n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0;}
+  function r2(n){return Math.round((Number(n)||0)*100)/100;}
+  function el(id){return document.getElementById(id);}
+  function val(id){var e=el(id);return e?e.value:'';}
+  function counts(){
+    var perBox=Math.max(1,parseInt(val('perBoxIn')||'1',10)||1);
+    var perStrip=Math.max(0,parseInt(val('perStripIn')||'0',10)||0);
+    return {perBox:perBox,perStrip:perStrip,units:perBox*Math.max(1,perStrip||1)};
+  }
+  function refreshHint(){
+    var c=counts();
+    var net=num(val('costNet117'))||r2(num(val('costGross117'))*(1-num(val('costDisc117'))/100));
+    var boxSell=num(val('pBoxIn'));
+    var costStrip=c.perStrip>0?r2(net/c.perBox):net;
+    var costUnit=r2(net/c.units);
+    var sellStrip=c.perStrip>0?r2(boxSell/c.perBox):boxSell;
+    var sellUnit=r2(boxSell/c.units);
+    var h=el('calc117');
+    if(h)h.textContent='تكلفة: العلبة '+r2(net)+' · الشريط '+costStrip+' · الوحدة '+costUnit+' ج.م — بيع: الشريط '+sellStrip+' · الوحدة '+sellUnit+' ج.م';
+  }
+  function autoFill(){
+    var a=el('auto117'); if(!a||!a.checked)return;
+    var c=counts();
+    var boxSell=num(val('pBoxIn'));
+    var s=el('pStripIn'),u=el('pUnitIn');
+    if(s)s.value=c.perStrip>0?r2(boxSell/c.perBox):'';
+    if(u)u.value=r2(boxSell/c.units)||'';
+    refreshHint();
+  }
+  /* حفظ: نقرأ القيم قبل ما الفورم يتقفل، ونمرّر الصافي لتكلفة الدفعة */
+  var _save118=saveItem;
+  saveItem=function(editId){
+    var snap={
+      gross:num(val('costGross117')),
+      disc:num(val('costDisc117')),
+      net:num(val('costNet117')),
+      auto:!!(el('auto117')&&el('auto117').checked),
+      pStrip:val('pStripIn'),
+      pUnit:val('pUnitIn'),
+      pBox:val('pBoxIn'),
+      perBox:val('perBoxIn'),
+      perStrip:val('perStripIn')
+    };
+    if(!snap.net&&snap.gross)snap.net=r2(snap.gross*(1-snap.disc/100));
+    var ci=el('costIn');
+    if(ci&&snap.net>0)ci.value=String(snap.net);
+    var res=_save118.apply(null,arguments);
+    try{
+      var it=editId?itemById(editId):(db.items.length?db.items[db.items.length-1]:null);
+      if(it){
+        it.x104=it.x104||{};
+        it.x104.costGross=snap.gross;
+        it.x104.costDisc=snap.disc;
+        it.x104.costNet=snap.net;
+        it.x104.auto117=snap.auto;
+        if(!editId&&snap.net>0){
+          var bs=(db.batches||[]).filter(function(b){return b.itemId===it.id;});
+          if(bs.length){ bs[bs.length-1].cost=r2(snap.net/unitsPerBox(it)); }
+        }
+        save();
+      }
+    }catch(e){}
+    return res;
+  };
+  /* عند الفتح: ما ندهسش سعر شريط/وحدة مكتوب بإيد المستخدم */
+  var _itemForm118=itemForm;
+  itemForm=function(item){
+    _itemForm118.apply(null,arguments);
+    setTimeout(function(){
+      if(!el('costGross117'))return;
+      var hasStrip=String(val('pStripIn')).trim()!=='';
+      var hasUnit=String(val('pUnitIn')).trim()!=='';
+      var a=el('auto117');
+      if(a)a.checked=a.checked&&!(hasStrip||hasUnit)?a.checked:false;
+      refreshHint();
+      ['pBoxIn','perBoxIn','perStripIn'].forEach(function(id){
+        var e=el(id); if(e)e.addEventListener('input',function(){autoFill();refreshHint();});
+      });
+      ['costGross117','costDisc117','costNet117'].forEach(function(id){
+        var e=el(id); if(e)e.addEventListener('input',refreshHint);
+      });
+    },320);
+  };
+  try{
+    codeGen=function(){ try{ return window.__code115?window.__code115.next():''; }catch(e){ return ''; } };
+  }catch(e){}
+  window.__buy118={hint:refreshHint,auto:autoFill,newItem:function(){itemForm(null,'');},open:function(id){var it=itemById(id);if(it)itemForm(it,'');}};
 })();
 
 /* ==== _app3.js ==== */
