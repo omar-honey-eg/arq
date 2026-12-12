@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797037636";
+var __BUILD__="b1797086880";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16398,6 +16398,90 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     codeGen=function(){ try{ return window.__code115?window.__code115.next():''; }catch(e){ return ''; } };
   }catch(e){}
   window.__buy118={hint:refreshHint,auto:autoFill,newItem:function(){itemForm(null,'');},open:function(id){var it=itemById(id);if(it)itemForm(it,'');}};
+})();
+
+/* ==== _app119.js ==== */
+/* ================= build 119: تاريخ المشتريات شهر/سنة في خانة واحدة ================= */
+(function(){
+  window.__m119=1;
+  function pad(n){return (n<10?'0':'')+n;}
+  function el(id){return document.getElementById(id);}
+  function monthToField(iso){
+    var s=String(iso||'');
+    var m=/^(\d{4})-(\d{2})/.exec(s);
+    if(m)return m[2]+'/'+m[1].slice(2);
+    var d=new Date();
+    return pad(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2);
+  }
+  function parseField(v){
+    var t=String(v||'').replace(/[^\d\/]/g,'').trim();
+    var m;
+    if((m=t.match(/^(\d{1,2})\s*[\/\-\.]?\s*(\d{2})$/))){
+      var mo=parseInt(m[1],10), yy=parseInt(m[2],10);
+      if(mo<1||mo>12)return {ok:false,why:'الشهر لازم يكون من 01 لـ 12'};
+      if(yy<20||yy>80)return {ok:false,why:'السنة لازم تكون بين 20 و 80'};
+      return {ok:true,iso:'20'+pad(yy)+'-'+pad(mo)+'-01',label:pad(mo)+'/20'+pad(yy)};
+    }
+    return {ok:false,why:'اكتب الشهر والسنة بالشكل 07/30'};
+  }
+  function applyDateField(){
+    var card=document.getElementById('sheetCard'); if(!card)return;
+    var inp=document.getElementById('purDate');
+    if(!inp||inp.getAttribute('data-m119')==='1')return;
+    var box=inp.parentNode;
+    var wrap=document.createElement('div');
+    wrap.id='purDateWrap119';
+    wrap.innerHTML='<input class="field" id="purDateM119" inputmode="numeric" autocomplete="off" placeholder="07/30" '+
+      'style="direction:ltr;text-align:center;font-size:17px;font-weight:800;letter-spacing:1px" value="'+monthToField(ui.pur&&ui.pur.at)+'">'+
+      '<div class="small muted" id="purDateHint119" style="margin-top:4px">شهر/سنة — مثال 07/30 يعني يوليو 2030. اليوم بيتسجل أول الشهر.</div>';
+    inp.setAttribute('data-m119','1');
+    inp.style.display='none';
+    inp.parentNode.insertBefore(wrap,inp);
+    var f=el('purDateM119');
+    if(f){
+      f.addEventListener('input',function(){
+        var r=parseField(this.value);
+        var hint=el('purDateHint119');
+        if(r.ok){
+          ui.pur.at=r.iso;
+          if(hint){hint.textContent='هيتسجل: '+r.label+' (أول الشهر)';hint.style.color='#166534';}
+          f.style.borderColor='';
+        }else{
+          if(hint){hint.textContent=r.why;hint.style.color='#b91c1c';}
+          f.style.borderColor='#f3c7c7';
+        }
+      });
+      f.addEventListener('blur',function(){
+        var r=parseField(this.value);
+        if(r.ok){this.value=pad(parseInt(r.iso.slice(5,7),10))+'/'+r.iso.slice(2,4);}
+      });
+    }
+  }
+  var _draw119=drawPurSheet;
+  drawPurSheet=function(){
+    var r=_draw119.apply(null,arguments);
+    setTimeout(applyDateField,40);
+    return r;
+  };
+  var _save119=purSave;
+  purSave=function(){
+    window.__lastPurSave=Date.now();
+    var f=el('purDateM119');
+    if(f){
+      var r=parseField(f.value);
+      var err=el('purErr');
+      if(!r.ok){
+        if(err){err.textContent='التاريخ غلط: '+r.why;err.classList.remove('hidden');}
+        try{toast('التاريخ غلط: '+r.why);}catch(e){}
+        return;
+      }
+      ui.pur.at=r.iso;
+    }
+    window.__purDbg={lines:(ui.pur&&ui.pur.lines?ui.pur.lines.length:-1),sup:(ui.pur&&ui.pur.supplierId)||'',at:(ui.pur&&ui.pur.at)||'',pay:(ui.pur&&ui.pur.payMode)||'',paid:(ui.pur&&ui.pur.paid)};
+    try{ var r=_save119.apply(null,arguments); window.__lastPurRes='OK '+(r===undefined?'undef':String(r)); return r; }
+    catch(e){ window.__lastPurRes='THROW '+(e&&e.message); throw e; }
+  };
+  window.__date119={parse:parseField,apply:applyDateField,save:function(){return purSave();}};
 })();
 
 /* ==== _app3.js ==== */
