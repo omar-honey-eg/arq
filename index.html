@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797095385";
+var __BUILD__="b1797098707";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16202,9 +16202,11 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   function num(v){var n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0;}
   function r2(n){return Math.round((Number(n)||0)*100)/100;}
   function el(id){return document.getElementById(id);}
+  function pick117(a,b){var e=el(a);if(e&&String(e.value).trim()!=='')return e;return el(b)||e;}
   function boxCounts(){
-    var perBox=Math.max(1,parseInt((el('perBoxIn')||{}).value||'1',10)||1);
-    var perStrip=Math.max(0,parseInt((el('perStripIn')||{}).value||'0',10)||0);
+    var pb=pick117('perBox117','perBoxIn'), ps=pick117('perStrip117','perStripIn');
+    var perBox=Math.max(1,parseInt((pb||{}).value||'1',10)||1);
+    var perStrip=Math.max(0,parseInt((ps||{}).value||'0',10)||0);
     return {perBox:perBox,perStrip:perStrip};
   }
   function autoPrices(){
@@ -16249,8 +16251,8 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       '<div class="card" style="margin-top:10px;padding:12px">'+
       '<b style="font-size:13px">تقسيم العلبة</b>'+
       '<div class="two" style="margin-top:8px">'+
-        '<div><label class="f">شرايط في العلبة</label><input class="field" id="perBoxIn" type="number" inputmode="numeric" min="1" step="1" value="1"></div>'+
-        '<div><label class="f">وحدات في الشريط</label><input class="field" id="perStripIn" type="number" inputmode="numeric" min="0" step="1" value="10"></div>'+
+        '<div><label class="f">شرايط في العلبة</label><input class="field" id="perBox117" type="number" inputmode="numeric" min="1" step="1" value="1"></div>'+
+        '<div><label class="f">وحدات في الشريط</label><input class="field" id="perStrip117" type="number" inputmode="numeric" min="0" step="1" value="10"></div>'+
       '</div>'+
       '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px">'+
         '<input type="checkbox" id="auto117" checked> احسب سعر الشريط والوحدة تلقائي من سعر العلبة</label>'+
@@ -16281,10 +16283,27 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       if(g)g.addEventListener('input',function(){recalcNet('gross');});
       if(d)d.addEventListener('input',function(){recalcNet('gross');});
       if(n)n.addEventListener('input',function(){recalcNet('net');});
-      ['pBoxIn','perBoxIn','perStripIn'].forEach(function(id){
-        var e2=el(id); if(e2)e2.addEventListener('input',autoPrices);
-      });
-      var a=el('auto117'); if(a)a.addEventListener('change',autoPrices);
+      /* تقسيم العلبة: الحقول هنا مرايا لحقول الشرايط/الوحدات الأصلية — ممنوع تكرار نفس الـid */
+      var pb=el('perBox117'), ps=el('perStrip117');
+      var vPB=it?(it.perBox==null?1:it.perBox):((el('perBoxIn')||{}).value||1);
+      var vPS=it?(it.perStrip==null?0:it.perStrip):((el('perStripIn')||{}).value||10);
+      if(pb)pb.value=(vPB===''?'':vPB);
+      if(ps)ps.value=(vPS===''?'':vPS);
+      var a=el('auto117');
+      if(a&&it&&((Number(it.pStrip)||0)>0||(Number(it.pUnit)||0)>0))a.checked=false;
+      function mirror(src){
+        var b1=el('perBoxIn'), s1=el('perStripIn');
+        if(src==='117'){ if(b1&&pb)b1.value=pb.value; if(s1&&ps)s1.value=ps.value; }
+        else { if(pb&&b1)pb.value=b1.value; if(ps&&s1)ps.value=s1.value; }
+        autoPrices();
+      }
+      var pbo=el('pBoxIn'); if(pbo)pbo.addEventListener('input',autoPrices);
+      if(pb)pb.addEventListener('input',function(){mirror('117');});
+      if(ps)ps.addEventListener('input',function(){mirror('117');});
+      var b1=el('perBoxIn'), s1=el('perStripIn');
+      if(b1)b1.addEventListener('input',function(){mirror('base');});
+      if(s1)s1.addEventListener('input',function(){mirror('base');});
+      if(a)a.addEventListener('change',autoPrices);
       recalcNet('gross'); autoPrices();
     },260);
   };
