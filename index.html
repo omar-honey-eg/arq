@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797088918";
+var __BUILD__="b1797095385";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16574,6 +16574,30 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   setTimeout(refreshBtn,1200);
   document.addEventListener('click',function(){setTimeout(refreshBtn,150);},true);
   window.__scan120={log:function(){return window.__dupLog;}};
+})();
+
+/* ==== _app121.js ==== */
+/* ================= build 121: قفل الوردية مع درج سالب ================= */
+(function(){
+  window.__m121=1;
+  var _close=shiftCloseConfirm;
+  shiftCloseConfirm=function(){
+    var st=document.getElementById('settleAmt74');
+    var cnt=document.getElementById('shiftCount');
+    if(st){
+      var v=parseFloat(st.value||'0')||0;
+      if(!(v>0))st.value='0';
+    }
+    if(cnt){
+      var c=parseFloat(cnt.value||'0')||0;
+      if(!isFinite(c)||c<0)cnt.value='0';
+    }
+    var origBal=dailyBalance;
+    dailyBalance=function(){ var b=Number(origBal())||0; return b>0?b:0; };
+    try{ return _close.apply(null,arguments); }
+    finally{ dailyBalance=origBal; }
+  };
+  window.__close121={run:function(){return shiftCloseConfirm();}};
 })();
 
 /* ==== _app3.js ==== */
