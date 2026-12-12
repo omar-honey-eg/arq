@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797086880";
+var __BUILD__="b1797088918";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16482,6 +16482,98 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     catch(e){ window.__lastPurRes='THROW '+(e&&e.message); throw e; }
   };
   window.__date119={parse:parseField,apply:applyDateField,save:function(){return purSave();}};
+})();
+
+/* ==== _app120.js ==== */
+/* ================= build 120: مسحة واحدة = صنف واحد (دمج السطور ومنع التكرار) ================= */
+(function(){
+  window.__m120=1;
+  window.__dupLog=[];
+  function log(x){try{window.__dupLog.push(x);}catch(e){}}
+  var lastScan={id:'',t:0};
+  function findLine(id,unit){
+    var u=unit||'box',hit=null;
+    (ui.cart||[]).forEach(function(l){
+      if(hit)return;
+      if(l.itemId===id&&(l.unit||'box')===u)hit=l;
+    });
+    return hit;
+  }
+  function persist(){
+    try{ui.q='';}catch(e){}
+    var pq=document.getElementById('posQ'); if(pq)pq.value='';
+    try{db.draft=ui.cart;save();render();}catch(e){}
+    try{scanFocus();}catch(e){}
+  }
+  /* الإضافة العادية: لو فيه سطر لنفس الصنف بنفس الوحدة — زوّد عليه مهما كانت الدفعة */
+  var _addToCart=addToCart;
+  addToCart=function(id,n){
+    var it=itemById(id);
+    if(!it)return _addToCart.apply(null,arguments);
+    var line=findLine(id,'box');
+    if(!line)return _addToCart.apply(null,arguments);
+    var avail=qtyOf(id), f=unitFactor(it,'box');
+    var wantUnits=((Number(line.qty)||0)+(n||1))*f;
+    if(wantUnits>avail){
+      try{toast('المتاح من «'+it.name+'» '+unitsText(avail,it));}catch(e){}
+      wantUnits=avail;
+    }
+    if(wantUnits<f){ try{toast('«'+it.name+'» خلص من المخزون');}catch(e){} return; }
+    line.qty=Math.floor(wantUnits/f);
+    log({t:'merge-cart',id:id,qty:line.qty});
+    persist();
+  };
+  /* مسار الاسكنر: منع تكرار المسحة الواحدة + الدمج */
+  var _add51=posAddLine51;
+  posAddLine51=function(id,batchId){
+    var it=itemById(id);
+    if(!it)return _add51.apply(null,arguments);
+    var now=Date.now();
+    if(!batchId&&lastScan.id===id&&now-lastScan.t<600){
+      log({t:'skip-dup',id:id,dt:now-lastScan.t});
+      var pq=document.getElementById('posQ'); if(pq)pq.value='';
+      return;
+    }
+    if(!batchId){
+      var line=findLine(id,'box');
+      if(line){
+        var avail=qtyOf(id), f=unitFactor(it,'box');
+        var want=((Number(line.qty)||0)+1)*f;
+        if(want>avail){ want=avail; }
+        var q=Math.floor(want/f);
+        if(q>0){
+          line.qty=q;
+          lastScan={id:id,t:now};
+          log({t:'merge-scan',id:id,qty:q});
+          persist();
+          return;
+        }
+      }
+    }
+    lastScan={id:id,t:now};
+    return _add51.apply(null,arguments);
+  };
+  /* ⟳ تحديث النسخة في الهيدر */
+  function refreshBtn(){
+    try{
+      var hd=document.querySelector('header .wrap')||document.querySelector('header');
+      if(!hd||document.getElementById('reload120'))return;
+      var b=document.createElement('button');
+      b.id='reload120'; b.type='button'; b.className='hbtn';
+      b.title='تحديث النسخة';
+      b.style.cssText='font-size:15px;margin-inline-start:6px';
+      b.textContent='⟳';
+      b.onclick=function(){
+        try{ if('caches' in window){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});} }catch(e){}
+        try{ if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update&&r.update();});}); }catch(e){}
+        setTimeout(function(){ location.reload(true); },250);
+      };
+      hd.appendChild(b);
+    }catch(e){}
+  }
+  setTimeout(refreshBtn,1200);
+  document.addEventListener('click',function(){setTimeout(refreshBtn,150);},true);
+  window.__scan120={log:function(){return window.__dupLog;}};
 })();
 
 /* ==== _app3.js ==== */
