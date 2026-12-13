@@ -7604,7 +7604,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797180091";
+var __BUILD__="b1797181027";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18913,6 +18913,59 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   },true);
 
   window.__pr142={brands:BRANDS,applyBrand:applyBrand,brandNow:brandNow};
+})();
+
+/* ==== _app143.js ==== */
+/* ================= build 143: الفاتورة المطبوعة = أصناف + المطلوب + المدفوع =================
+   طلب عمر: شيل «الإجمالي» (نفس المطلوب لما مفيش خصم) وشيل «الباقي» لما يكون صفر.
+   الباقي يفضل ظاهر لو فيه باقي فعلي. الشاشة زي ما هي — التغيير في مستند الطباعة بس.
+*/
+(function(){
+  function num(t){
+    var s=String(t||'').replace(/[^\d.,-]/g,'').replace(/,/g,'');
+    var v=parseFloat(s);
+    return isNaN(v)?null:v;
+  }
+  function labelOf(row){
+    var sp=row.querySelector('span');
+    return sp?sp.textContent.trim():'';
+  }
+  function trimTotals(root){
+    var boxes=root.querySelectorAll('.pd-tot');
+    for(var i=0;i<boxes.length;i++){
+      var box=boxes[i];
+      var rows=[].slice.call(box.querySelectorAll('.pd-tr'));
+      if(!rows.length)continue;
+      var hasDiscount=false, hasSub=false, subRow=null, changeRow=null, changeVal=null, keep=[];
+      rows.forEach(function(r){
+        var lb=labelOf(r);
+        var b=r.querySelector('b');
+        if(/خصم/.test(lb))hasDiscount=true;
+        if(/^الإجمالي$/.test(lb)){hasSub=true;subRow=r;}
+        if(/^الباقي$/.test(lb)){changeRow=r;changeVal=num(b?b.textContent:'');}
+      });
+      rows.forEach(function(r){
+        var lb=labelOf(r);
+        var sp=r.querySelector('span');
+        if(sp&&/^الصافي المطلوب$/.test(lb))sp.textContent='المطلوب';   /* اسم واحد زي ما عمر طلب */
+        if(/^الإجمالي$/.test(lb)&&!hasDiscount)return;          /* الإجمالي بيظهر بس لو فيه خصم */
+        if(/^الباقي$/.test(lb)&&!(changeVal>0))return;          /* الباقي بيظهر بس لو فيه باقي فعلي */
+        keep.push(r);
+      });
+      if(keep.length===rows.length)continue;
+      box.innerHTML='';
+      keep.forEach(function(r){box.appendChild(r);});
+    }
+  }
+  function trimAll(){
+    try{trimTotals(document);}catch(e){}
+  }
+  var _p143=window.print;
+  window.print=function(){
+    trimAll();
+    return _p143.apply(window,arguments);
+  };
+  window.__pr143={trim:trimAll,trimTotals:trimTotals};
 })();
 
 /* ==== _app3.js ==== */
