@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797162085";
+var __BUILD__="b1797163167";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -17700,15 +17700,46 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     'table.ptbl134 td:nth-child(4) input{min-width:112px}'+
     'table.ptbl134 td.c-disc input{width:64px;min-width:64px;text-align:center}'+
     'table.ptbl134 button.pdt134{padding:6px 8px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:9px;font-size:11.5px;font-weight:800;color:#17307f;cursor:pointer;white-space:nowrap}'+
-    'table.ptbl134 td:nth-child(5) input{min-width:112px}';
+    'table.ptbl134 td:nth-child(5) input{min-width:64px;text-align:center}'+
+    'table.ptbl134 td:nth-child(6) input{min-width:96px}'+
+    'table.ptbl134 button.pcal134{padding:5px 7px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:9px;font-size:13px;line-height:1;cursor:pointer}'+
+    'table.ptbl134 input.expin134.bad134{outline:2px solid #b91c1c;border-color:#b91c1c;background:#fef2f2}';
   var st=document.createElement('style');st.id='pur134css';st.textContent=css;document.head.appendChild(st);
+
+  /* ---------- تاريخ الصلاحية بالكيبورد ---------- */
+  var AR='٠١٢٣٤٥٦٧٨٩', FA='۰۱۲۳۴۵۶۷۸۹';
+  function normDigits(v){
+    return String(v==null?'':v).replace(/[٠-٩]/g,function(d){return String(AR.indexOf(d));})
+      .replace(/[۰-۹]/g,function(d){return String(FA.indexOf(d));});
+  }
+  function parseExp(v){
+    var raw=normDigits(v).trim();
+    if(raw==='')return {ok:true,iso:''};
+    var s=raw.replace(/[\s\/\-.\\]+/g,'/').replace(/^\/+|\/+$/g,'');
+    var mo=0,yr=0,m;
+    if((m=s.match(/^(\d{1,2})\/(\d{2})$/))){mo=parseInt(m[1],10);yr=2000+parseInt(m[2],10);}
+    else if((m=s.match(/^(\d{1,2})\/(\d{4})$/))){mo=parseInt(m[1],10);yr=parseInt(m[2],10);}
+    else if((m=s.match(/^(\d{4})\/(\d{1,2})$/))){yr=parseInt(m[1],10);mo=parseInt(m[2],10);}
+    else if((m=s.match(/^(\d{4})(\d{2})$/))){yr=parseInt(m[1],10);mo=parseInt(m[2],10);}
+    else if((m=s.match(/^(\d{2})(\d{2})$/))){mo=parseInt(m[1],10);yr=2000+parseInt(m[2],10);}
+    else return {ok:false};
+    if(!(mo>=1&&mo<=12))return {ok:false};
+    if(!(yr>=2000&&yr<=2099))return {ok:false};
+    return {ok:true,iso:yr+'-'+('0'+mo).slice(-2)};
+  }
+  function dispExp(iso){
+    var m=String(iso||'').match(/^(\d{4})-(\d{2})/);
+    return m?(m[2]+'/'+m[1].slice(2)):'';
+  }
 
   /* ---------- جدول السطور ---------- */
   function rowHtml(l,i){
     var gross=(Number(l.boxes)||0)*(Number(l.costBox)||0);
     var disc=0;
     try{ disc=plDisc77(l); }catch(e){ disc=0; }
-    var tot=Math.round((gross-disc)*100)/100;
+    var taxPct=Math.max(0,Number(l.taxPct)||0);
+    var tax=Math.round(((gross-disc)*taxPct/100)*100)/100;
+    var tot=Math.round((gross-disc+tax)*100)/100;
     var dt=(l.discType==='amt')?'amt':'pct';
     var dv=(l.discVal===''||l.discVal==null)?'':l.discVal;
     var prev=Number(l.prevCost)||0, cur=Number(l.costBox)||0;
@@ -17728,9 +17759,14 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
         '<button type="button" class="pdt134" data-pld="'+(dt==='amt'?'pct':'amt')+'" data-i="'+i+'" title="اضغط للتبديل بين النسبة والمبلغ">'+(dt==='amt'?'ج.م':'%')+'</button>'+
         '<input class="pcell" type="number" inputmode="decimal" min="0" step="0.25" data-pl="discVal" data-i="'+i+'" value="'+dv+'" placeholder="0">'+
       '</div></td>'+
-      '<td><input class="pcell" type="month" data-pl="exp" data-i="'+i+'" value="'+(l.exp||'')+'"></td>'+
+      '<td class="c-tax"><input class="pcell" type="number" inputmode="decimal" min="0" max="100" step="0.5" data-pl="taxPct" data-i="'+i+'" value="'+(taxPct?taxPct:'')+'" placeholder="0"></td>'+
+      '<td class="c-exp"><div style="display:flex;gap:4px;align-items:center">'+
+        '<input class="pcell expin134" type="text" autocomplete="off" data-exp="1" data-pl="exp" data-i="'+i+'" value="'+dispExp(l.exp)+'" placeholder="MM/YY" style="min-width:78px;text-align:center">'+
+        '<button type="button" class="pcal134" data-i="'+i+'" title="تقويم">&#128197;</button>'+
+      '</div></td>'+
       '<td class="c-tot"><b style="font-size:13.5px">'+money(tot)+'</b>'+
         (disc>0?'<div class="small" style="font-size:11px;color:#b91c1c;text-decoration:line-through">'+money(gross)+'</div>':'')+
+        (tax>0?'<div class="small" style="font-size:11px;color:#0f766e">ضريبة '+money(tax)+'</div>':'')+
         '<div class="small muted" style="font-size:11px">'+(Math.round((Number(l.boxes)||0)*(Number(l.unitsPerBox)||1)))+' وحدة</div></td>'+
       '<td><button class="x" style="width:30px;height:30px;font-size:17px;border:1px solid #f3c7c7;background:#fdeaea;color:#b91c1c;border-radius:10px" data-act="pur-line-del" data-i="'+i+'">×</button></td>'+
     '</tr>';
@@ -17739,13 +17775,28 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     var p=ui.pur;
     if(!p||!p.lines.length)return '<p class="small muted" style="margin:8px 2px">لسه مفيش أصناف — اكتب اسم الصنف أو امسح الباركود فوق، وكل مرة تدوس إنتر السطر بيتسجل وتنزل على اللي بعده.</p>';
     return '<div class="pwrap134"><table class="ptbl134"><thead><tr>'+
-      '<th>الصنف</th><th>علب</th><th>سعر العلبة</th><th>خصم</th><th>الصلاحية</th><th>الإجمالي</th><th></th>'+
+      '<th>الصنف</th><th>علب</th><th>سعر العلبة</th><th>خصم</th><th>ضريبة %</th><th>الصلاحية</th><th>الإجمالي</th><th></th>'+
       '</tr></thead><tbody>'+p.lines.map(rowHtml).join('')+'</tbody></table></div>';
   };
+
+  /* ---------- تطبيع تاريخ الصلاحية على كل سطر ---------- */
+  function normLineExp(l){
+    if(!l)return true;
+    var r=parseExp(l.exp);
+    if(r.ok){ l.exp=r.iso; l.__expPrev=r.iso; return true; }
+    l.exp=(l.__expPrev!==undefined?l.__expPrev:'');
+    return false;
+  }
+  function normAllExp(){
+    var bad=false;
+    ((ui.pur&&ui.pur.lines)||[]).forEach(function(l){ if(!normLineExp(l))bad=true; });
+    return bad;
+  }
 
   /* ---------- الحفاظ على التركيز بعد إعادة الرسم ---------- */
   var _refresh134=refreshPurLines;
   refreshPurLines=function(){
+    try{ normAllExp(); }catch(e){}
     var a=document.activeElement;
     var pl=a&&a.getAttribute?a.getAttribute('data-pl'):null;
     var i=a&&a.getAttribute?a.getAttribute('data-i'):null;
@@ -17797,14 +17848,14 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     else if(pl==='discVal')l.discVal=(t.value===''?'':Math.max(0,num(t.value)));
     else l[pl]=Math.max(0,num(t.value));
   }
-  var CELLS=['boxes','costBox','discVal','exp'];
+  var CELLS=['boxes','costBox','discVal','taxPct','exp'];
   function cellOrder(){
     var out=[];
     var rows=document.querySelectorAll('table.ptbl134 tbody tr');
     for(var r=0;r<rows.length;r++){
       for(var c=0;c<CELLS.length;c++){
-        var e=rows[r].querySelector('[data-pl="'+CELLS[c]+'"]');
-        if(e)out.push(e);
+        var e=rows[r].querySelector('[data-pl="'+CELLS[c]+'"]')||rows[r].querySelector('[data-exp]');
+        if(e&&out.indexOf(e)<0)out.push(e);
       }
     }
     return out;
@@ -17817,6 +17868,71 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     if(n){n.focus();try{n.select();}catch(e){}return true;}
     return false;
   }
+  function flash(t){
+    try{
+      t.classList.add('bad134');
+      setTimeout(function(){t.classList.remove('bad134');},1200);
+    }catch(e){}
+  }
+  function applyExp(t){
+    var i=parseInt(t.getAttribute('data-i'),10);
+    var l=(ui.pur&&ui.pur.lines)?ui.pur.lines[i]:null;
+    if(!l)return false;
+    var r=parseExp(t.value);
+    if(!r.ok)return false;
+    l.exp=r.iso;
+    t.value=dispExp(r.iso);
+    return true;
+  }
+  document.addEventListener('change',function(e){
+    var t=e.target;
+    if(!t||!t.getAttribute)return;
+    if(t.getAttribute('data-exp')==='1'){
+      if(!applyExp(t)){
+        var i=parseInt(t.getAttribute('data-i'),10);
+        var l=(ui.pur&&ui.pur.lines)?ui.pur.lines[i]:null;
+        t.value=l?dispExp(l.exp):'';
+        flash(t);
+      }
+      return;
+    }
+
+  },true);
+  document.addEventListener('focusin',function(e){
+    var t=e.target;
+    if(t&&t.getAttribute&&t.getAttribute('data-exp')==='1'){
+      try{t.select();}catch(err){}
+    }
+  },true);
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('.pcal134'):null;
+    if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    var i=b.getAttribute('data-i');
+    var l=(ui.pur&&ui.pur.lines)?ui.pur.lines[i]:null;
+    if(!l)return;
+    var old=document.querySelector('.pmonth134');
+    if(old&&old.parentNode)old.parentNode.removeChild(old);
+    var mo=document.createElement('input');
+    mo.type='month';
+    mo.className='pmonth134';
+    mo.setAttribute('data-i',i);
+    mo.value=l.exp||'';
+    mo.style.cssText='position:absolute;opacity:0;width:1px;height:1px;border:0;padding:0;left:0;top:0';
+    (b.parentNode||b).appendChild(mo);
+    mo.addEventListener('change',function(){
+      var k=parseInt(mo.getAttribute('data-i'),10);
+      var ln=(ui.pur&&ui.pur.lines)?ui.pur.lines[k]:null;
+      if(ln){ ln.exp=mo.value||''; ln.__expPrev=ln.exp; }
+      var txt=document.querySelector('[data-exp][data-i="'+k+'"]');
+      if(txt)txt.value=dispExp(ln?ln.exp:'');
+      if(mo.parentNode)mo.parentNode.removeChild(mo);
+    });
+    mo.addEventListener('blur',function(){ setTimeout(function(){ if(mo.parentNode)mo.parentNode.removeChild(mo); },300); });
+    try{ mo.showPicker(); }
+    catch(err){ mo.style.position='static';mo.style.opacity='1';mo.style.width='100%';mo.style.height='auto'; try{mo.focus();}catch(e2){} }
+  },true);
+
   document.addEventListener('keydown',function(e){
     var t=e.target;
     if(!t||!t.getAttribute)return;
@@ -17829,10 +17945,21 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       return;
     }
     var pl=t.getAttribute('data-pl');
-    if(!pl)return;
+    var isExp=t.getAttribute('data-exp')==='1';
+    if(!pl&&!isExp)return;
     if(e.key==='Enter'){
       e.preventDefault();e.stopPropagation();
-      commit(t);
+      if(isExp){
+        if(!applyExp(t)){
+          var ii=parseInt(t.getAttribute('data-i'),10);
+          var ll=(ui.pur&&ui.pur.lines)?ui.pur.lines[ii]:null;
+          t.value=ll?dispExp(ll.exp):'';
+          flash(t);
+          return;
+        }
+      }else{
+        commit(t);
+      }
       if(!move(t,1)){
         var q=el('purQ');
         if(q){q.focus();try{q.select();}catch(err){}}
@@ -17860,11 +17987,16 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     if(!cell)return;
     var gross=(Number(l.boxes)||0)*(Number(l.costBox)||0), disc=0;
     try{ disc=plDisc77(l); }catch(err){ disc=0; }
-    var net=Math.round((gross-disc)*100)/100;
+    var tp=Math.max(0,Number(l.taxPct)||0);
+    var tx=Math.round(((gross-disc)*tp/100)*100)/100;
+    var net=Math.round((gross-disc+tx)*100)/100;
     var units=Math.round((Number(l.boxes)||0)*(Number(l.unitsPerBox)||1));
     cell.innerHTML='<b style="font-size:13.5px">'+money(net)+'</b>'+
       (disc>0?'<div class="small" style="font-size:11px;color:#b91c1c;text-decoration:line-through">'+money(gross)+'</div>':'')+
+      (tx>0?'<div class="small" style="font-size:11px;color:#0f766e">ضريبة '+money(tx)+'</div>':'')+
       '<div class="small muted" style="font-size:11px">'+units+' وحدة</div>';
+    var tot=el('purTotals');
+    if(tot){try{tot.innerHTML=purTotalsHtml();}catch(e){}}
   },true);
 
   /* ---------- عرض أعرض + تلميح ---------- */
@@ -17890,7 +18022,92 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     }
     return r;
   };
-  window.__pur134={focusRow:focusRow,rowHtml:rowHtml};
+  /* ---------- ضريبة لكل صنف (على الفاتورة بس، مش في تكلفة الدفعة) ---------- */
+  function lineTax(l){
+    var g=(Number(l.boxes)||0)*(Number(l.costBox)||0), d=0;
+    try{ d=plDisc77(l); }catch(e){ d=0; }
+    var tp=Math.max(0,Number(l.taxPct)||0);
+    return Math.round(((g-d)*tp/100)*100)/100;
+  }
+  function lineTaxSum(lines){
+    var t=0;(lines||[]).forEach(function(l){t+=lineTax(l);});
+    return Math.round(t*100)/100;
+  }
+  var _vat134=purVatAmt;
+  purVatAmt=function(p){
+    var inv=0;
+    try{ inv=_vat134.apply(null,arguments); }catch(e){ inv=0; }
+    return round2(lineTaxSum((p&&p.lines)||[])+inv);
+  };
+  purTotalsHtml=function(){
+    var p=ui.pur;
+    var sub=purSubtotal(p.lines),disc=purDiscAmt(p),lt=lineTaxSum(p.lines);
+    var invVat=0;
+    try{ invVat=_vat134(p); }catch(e){}
+    var tot=round2(sub-disc+lt+invVat);
+    var pmode=p.payMode||'cash';
+    var paid=pmode==='cash'?tot:(pmode==='credit'?0:Math.max(0,Number(p.paid)||0));
+    var rest=round2(tot-paid);
+    var h='<div class="row" style="margin-top:8px"><span class="muted">إجمالي الأصناف قبل الخصم</span><span class="spacer"></span><b>'+money(sub)+' ج.م</b></div>';
+    if(disc>0)h+='<div class="row"><span class="muted">خصم الأصناف</span><span class="spacer"></span><b style="color:var(--red)">− '+money(disc)+' ج.م</b></div>';
+    if(lt>0)h+='<div class="row"><span class="muted">ضرائب الأصناف</span><span class="spacer"></span><b style="color:#0f766e">+ '+money(lt)+' ج.م</b></div>';
+    if(invVat>0)h+='<div class="row"><span class="muted">ضريبة الفاتورة '+(Number(p.vat)||0)+'%</span><span class="spacer"></span><b>'+money(invVat)+' ج.م</b></div>';
+    h+='<div class="row"><span class="muted">إجمالي الفاتورة</span><span class="spacer"></span><b style="font-size:18px">'+money(tot)+' ج.م</b></div>';
+    h+='<div class="row"><span class="muted">'+(pmode==='cash'?'مدفوع نقدي من الخزينة':'الباقي على الصيدلية (آجل)')+'</span><span class="spacer"></span>'+
+      '<b style="color:'+(rest>0?'var(--red)':'var(--g2)')+'">'+money(pmode==='cash'?tot:Math.max(0,rest))+' ج.م</b></div>';
+    return h;
+  };
+
+  var _save134=purSave;
+  purSave=function(){
+    try{ normAllExp(); }catch(e){}
+    var snap=((ui.pur&&ui.pur.lines)||[]).map(function(l){return {pct:Math.max(0,Number(l.taxPct)||0)};});
+    var before=(db.purchases||[]).length;
+    var out=_save134.apply(null,arguments);
+    try{
+      if((db.purchases||[]).length>before){
+        var rec=db.purchases[db.purchases.length-1];
+        var sum=0;
+        (rec.lines||[]).forEach(function(rl,k){
+          var sp=snap[k]?snap[k].pct:0;
+          var g=(Number(rl.listCostBox)||Number(rl.costBox)||0)*(Number(rl.boxes)||0);
+          var d=Number(rl.disc)||0;
+          var tx=Math.round(((g-d)*sp/100)*100)/100;
+          rl.taxPct=sp; rl.tax=tx; sum+=tx;
+        });
+        rec.lineTax=Math.round(sum*100)/100;
+        rec.vatAmt=round2((Number(rec.vatAmt)||0));
+        save();
+      }
+    }catch(e){}
+    return out;
+  };
+
+  /* تفاصيل الفاتورة: بيّن ضريبة الأصناف */
+  var _view134=purViewSheet;
+  purViewSheet=function(id){
+    var r=_view134.apply(null,arguments);
+    try{
+      var p=purById(id);
+      if(p&&Number(p.lineTax)>0){
+        var sc=el('sheetCard');
+        if(sc){
+          var d=document.createElement('div');
+          d.className='row';
+          d.innerHTML='<span class="muted">ضرائب الأصناف</span><span class="spacer"></span><b style="color:#0f766e">'+money(p.lineTax)+' ج.م</b>';
+          var tot=null,rows=sc.querySelectorAll('.row');
+          for(var i=0;i<rows.length;i++){
+            if(/إجمالي الفاتورة/.test(rows[i].textContent||'')){tot=rows[i];break;}
+          }
+          if(tot&&tot.parentNode)tot.parentNode.insertBefore(d,tot);
+          else sc.appendChild(d);
+        }
+      }
+    }catch(e){}
+    return r;
+  };
+
+  window.__pur134={focusRow:focusRow,rowHtml:rowHtml,parseExp:parseExp,disp:dispExp,norm:normAllExp,tax:lineTax,taxSum:lineTaxSum};
 })();
 
 /* ==== _app3.js ==== */
