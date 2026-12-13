@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797166107";
+var __BUILD__="b1797166681";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18238,6 +18238,89 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     }catch(e){ return h; }
   };
   window.__pos135={order:ORDER,move:moveFrom};
+})();
+
+/* ==== _app136.js ==== */
+/* ================= build 136: باركود فاتورة الشراء — الصنف الجديد يحفظ الباركود + منع تكرار المسحة ================= */
+(function(){
+  window.__m136=1;
+  function el(id){return document.getElementById(id);}
+  function looksLikeCode(t){
+    t=String(t||'').trim();
+    return /^[0-9]{5,}$/.test(t) || /^[A-Za-z0-9\-]{6,}$/.test(t) && /[0-9]/.test(t) && !/\s/.test(t);
+  }
+  function clearQ(){
+    var q=el('purQ'); if(q)q.value='';
+    var r=el('purRes'); if(r)r.innerHTML='';
+  }
+
+  /* ---- ١+٢: الصنف الجديد من الفاتورة يحفظ الباركود، ولو الباركود موجود يستخدم الصنف الموجود ---- */
+  var _pn136=purAddNew;
+  purAddNew=function(name){
+    name=String(name||'').trim();
+    if(!name)return;
+    if(!looksLikeCode(name))return _pn136.apply(null,arguments);
+    var ex=null;
+    try{ex=findByBarcode(name);}catch(e){}
+    if(ex){
+      toast('الباركود ده مسجّل على «'+ex.name+'»');
+      try{purAddItem(ex.id);}catch(e){}
+      clearQ();
+      try{scanFocus();}catch(e){}
+      return;
+    }
+    var it={id:uid(),name:name,en:'',bc:name,price:0,min:5,at:todayISO()};
+    db.items.push(it);
+    toast('الصنف اتضاف بباركوده — اكتب الاسم والسعر والصلاحية');
+    try{purAddItem(it.id);}catch(e){}
+    clearQ();
+    return;
+  };
+
+  /* ---- ٣: مسحة الفاتورة تروح لفاتورة الشراء بس (ما تلمسش سلة البيع ولا تطلع رسالة خطأ) ---- */
+  var _buf='', _last=0, _tm=null;
+  window.addEventListener('keydown', function(e){
+    if(!el('purQ'))return;
+    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    var tg=e.target||{};
+    var tag=(tg.tagName||'').toUpperCase();
+    var editable=(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||!!tg.isContentEditable);
+    var isPurQ=(tg.id==='purQ');
+    if(editable&&!isPurQ)return;
+    var k=e.key;
+    if(k==='Enter'||k==='Tab'){
+      if(_buf.length>=3){
+        e.preventDefault();e.stopImmediatePropagation();
+        var c=_buf;_buf='';_last=0;clearTimeout(_tm);
+        scanForPur(c);
+      }else{_buf='';_last=0;}
+      return;
+    }
+    if(typeof k!=='string'||k.length!==1)return;
+    var now=Date.now();
+    if(now-_last>140)_buf='';
+    _buf+=k;_last=now;
+    e.stopImmediatePropagation();
+    clearTimeout(_tm);
+    _tm=setTimeout(function(){
+      if(_buf.length>=6&&Date.now()-_last>120){var c=_buf;_buf='';_last=0;scanForPur(c);}
+    },160);
+  }, true);
+
+  /* ---- ٤: نفس حماية 600ms بتاعة البيع على فاتورة الشراء ---- */
+  var _sp136=scanForPur, _lastPur={code:'',t:0};
+  scanForPur=function(code){
+    code=String(code||'').trim();
+    var now=Date.now();
+    if(code && _lastPur.code===code && now-_lastPur.t<600){
+      try{log({t:'skip-dup-pur',code:code,dt:now-_lastPur.t});}catch(e){}
+      clearQ();
+      try{scanFocus();}catch(e){}
+      return;
+    }
+    if(code)_lastPur={code:code,t:now};
+    return _sp136.apply(null,arguments);
+  };
 })();
 
 /* ==== _app3.js ==== */
