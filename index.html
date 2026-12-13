@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797098707";
+var __BUILD__="b1797151112";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16617,6 +16617,122 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     finally{ dailyBalance=origBal; }
   };
   window.__close121={run:function(){return shiftCloseConfirm();}};
+})();
+
+/* ==== _app122.js ==== */
+/* ================= build 122: إنتر ينقل للخانة اللي بعدها ================= */
+/* شاشة الصنف + شاشة المشتريات: الإنتر بيمشي بالترتيب من غير ماوس.
+   - آخر خانة في كارت الصنف = حفظ الصنف.
+   - آخر خانة في الفاتورة = ترجع لخانة البحث عشان تضيف بند جديد.
+   - إنتر في خانة البحث (المشتريات) = يضيف أول نتيجة ويكمّل على عدد العلب.
+   - بنوقف كاشف الاسكانر القديم إنه يقضم الحروف السريعة جوه خانات الفورم. */
+(function(){
+  window.__m122=1;
+  function el(id){return document.getElementById(id);}
+  function card(){return el('sheetCard');}
+  function inSheet(n){var c=card();return !!(c&&n&&c.contains&&c.contains(n));}
+  function tagOf(e){return e&&e.tagName?e.tagName.toUpperCase():'';}
+  function usable(e){
+    if(!e||e.disabled||e.readOnly)return false;
+    if(e.offsetParent===null)return false;            /* المخفي (زي قسم «متقدم») مش في الترتيب */
+    var t=String(e.type||'').toLowerCase();
+    if(t==='hidden'||t==='checkbox'||t==='radio'||t==='button'||t==='submit'||t==='file'||t==='range')return false;
+    return true;
+  }
+  function fields(){
+    var c=card(); if(!c)return [];
+    return [].slice.call(c.querySelectorAll('input,select,textarea')).filter(usable);
+  }
+  function focusField(e){
+    if(!e)return false;
+    try{e.focus();}catch(x){return false;}
+    var t=String(e.type||'').toLowerCase();
+    /* خانة فيها قيمة جاهزة (تاريخ الشهر، كود، سعر): الكتابة الجديدة بتبدلها */
+    if(t==='number'||t==='text'||t==='tel'||t==='' ){try{e.select();}catch(x){}}
+    return true;
+  }
+  function focusPl(pl,i){
+    var c=card(); if(!c)return false;
+    return focusField(c.querySelector('[data-pl="'+pl+'"][data-i="'+i+'"]'));
+  }
+  function nextOf(t){
+    var f=fields(), i=f.indexOf(t);
+    return i<0?null:(f[i+1]||null);
+  }
+  function goNext(t){
+    var nx=nextOf(t);
+    if(nx){focusField(nx);return;}
+    /* آخر خانة في كارت الصنف: احفظ */
+    if(el('drugQ')){
+      var sv=card()&&card().querySelector('[data-act="item-save"]');
+      if(sv){sv.click();return;}
+    }
+    /* آخر خانة في الفاتورة: ارجع للبحث = بند جديد */
+    if(el('purQ')){focusField(el('purQ'));}
+  }
+  /* ---------- بنود فاتورة المشتريات ---------- */
+  function commitLine(t,key,i){
+    var l=(ui&&ui.pur&&ui.pur.lines)?ui.pur.lines[i]:null;
+    if(!l)return null;
+    if(key==='exp')l.exp=t.value||'';
+    else if(key==='discVal')l.discVal=t.value;
+    else{
+      l[key]=Math.max(0,parseFloat(t.value)||0);
+      if(key==='boxes'&&!(l.boxes>=1))l.boxes=1;
+    }
+    return l;
+  }
+  function lineEnter(t,key){
+    var i=parseInt(t.getAttribute('data-i'),10);
+    if(!(i>=0)||!commitLine(t,key,i)){goNext(t);return;}
+    var nx=nextOf(t);
+    var target=null;
+    if(nx){
+      var pl=nx.getAttribute&&nx.getAttribute('data-pl');
+      if(pl)target={pl:pl,i:parseInt(nx.getAttribute('data-i'),10)};
+      else if(nx.id)target={id:nx.id};
+      else target={el:nx};
+    }
+    try{refreshPurLines();}catch(e){}
+    if(!target){focusField(el('purQ'));return;}
+    if(target.pl)focusPl(target.pl,target.i);
+    else if(target.id)focusField(el(target.id));
+    else focusField(target.el);
+  }
+  /* ---------- إنتر في خانة البحث بالمشتريات = أضف أول نتيجة ---------- */
+  function purEnter(t){
+    try{t.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
+    var hits=[].slice.call(document.querySelectorAll('#purRes [data-act="pur-add-item"]'));
+    if(!hits.length){focusField(t);return;}
+    var id=hits[0].getAttribute('data-id');
+    try{hits[0].click();}catch(e){}
+    var idx=-1;
+    try{(ui.pur.lines||[]).forEach(function(l,k){if(l.itemId===id)idx=k;});}catch(e){}
+    if(idx>=0)focusPl('boxes',idx);
+    else{var last=document.querySelectorAll('#sheetCard [data-pl="boxes"]');if(last.length)focusField(last[last.length-1]);}
+  }
+  window.addEventListener('keydown',function(e){
+    if(!inSheet(e.target))return;
+    var tag=tagOf(e.target);
+    if(tag!=='INPUT'&&tag!=='SELECT'&&tag!=='TEXTAREA')return;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key!=='Enter'){
+      /* حرف عادي جوه الفورم: سيب المتصفح يكتبه، ومنع كاشف الاسكانر القديم يقضمه */
+      if(e.key&&e.key.length===1){try{e.stopPropagation();}catch(x){}}
+      return;
+    }
+    e.preventDefault();
+    try{e.stopPropagation();}catch(x){}
+    var id=e.target.id||'';
+    if(id==='purQ'){purEnter(e.target);return;}
+    var pl=e.target.getAttribute&&e.target.getAttribute('data-pl');
+    if(pl){lineEnter(e.target,pl);return;}
+    goNext(e.target);
+  },true);
+  window.__enter122={
+    fields:function(){return fields().map(function(e){return e.id||(e.getAttribute('data-pl')+':'+e.getAttribute('data-i'));});},
+    next:function(id){var e=el(id);if(!e)return 'no '+id;goNext(e);return document.activeElement.id||document.activeElement.getAttribute('data-pl');}
+  };
 })();
 
 /* ==== _app3.js ==== */
