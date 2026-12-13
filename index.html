@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797158122";
+var __BUILD__="b1797159050";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -17159,6 +17159,125 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return res;
   };
   window.__margin128={calc:function(s,m){return r2(num(s)/(1+num(m)/100));},apply:applyMargin,refresh:refreshMargin};
+})();
+
+/* ==== _app129.js ==== */
+/* ================= build 129: تركيبة العلبة بشكل واضح ================= */
+/* بلوك ظاهر في كارت الصنف بدل الخانتين المخفيين تحت «متقدم»:
+     العلبة فيها [N] [شريط / كيس / فيال / أنبوبة / مفيش]
+     و[الشريط] فيه [M] [الوحدة الصغرى]
+   نفس الحقول القديمة (perBoxIn / perStripIn) بننقلها هنا ونعيد تسميتها،
+   فمفيش أي تغيير في التخزين ولا في الحسابات. اسم المستوى الوسطى بيتحفظ في x104.midUnit،
+   والأصناف القديمة من غير الحقل = «شريط». */
+(function(){
+  window.__m129=1;
+  var MIDS=['شريط','كيس','فيال','أنبوبة','علبة صغيرة','مفيش'];
+  function el(id){return document.getElementById(id);}
+  function curUnit(){
+    var u=el('unitIn');
+    return (u&&u.value)||'قرص';
+  }
+  function mid(){
+    var s=el('midUnit129');
+    return (s&&s.value)||'شريط';
+  }
+  function paint(){
+    var m=mid(), u=curUnit();
+    var r2=el('packRow2129'), l2=el('packLbl2129'), u2=el('packUnit129');
+    var noMid=(m==='مفيش');
+    if(r2)r2.style.display=noMid?'none':'';
+    if(l2)l2.textContent='و'+m+' فيه';
+    if(u2)u2.textContent=u;
+    var l1=el('packLbl1129');
+    if(l1)l1.textContent='العلبة فيها';
+    var u1=el('packUnit1129');
+    if(u1)u1.textContent=noMid?u:m;
+    var ps=el('perStripIn');
+    if(noMid&&ps&&ps.value!=='0'){ps.value='0';try{ps.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
+    if(!noMid&&ps&&Number(ps.value)===0){ps.value='10';try{ps.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
+  }
+  function build(){
+    var card=el('sheetCard');
+    if(!card||el('pack129'))return;
+    var pb=el('perBoxIn'), ps=el('perStripIn');
+    if(!pb||!ps)return;
+    var wrap=document.createElement('div');
+    wrap.id='pack129';
+    wrap.className='card';
+    wrap.style.cssText='margin-top:10px;padding:12px';
+    wrap.innerHTML='<b style="font-size:13px">تركيبة العلبة</b>'+
+      '<div class="small muted" style="margin-top:2px">العلبة فيها كام شريط/كيس، والشريط فيه كام وحدة. لو العلبة فيها أكياس على طول اختار «مفيش».</div>'+
+      '<div class="two" style="margin-top:10px;align-items:end">'+
+        '<div><label class="f" id="packLbl1129">العلبة فيها</label>'+
+          '<div style="display:flex;gap:6px;align-items:center">'+
+            '<span id="packHolderA129" style="flex:1"></span>'+
+            '<span id="packUnit1129" class="small" style="min-width:44px;font-weight:800;color:#17307f"></span>'+
+          '</div></div>'+
+        '<div><label class="f">المستوى الوسطى</label><select class="field" id="midUnit129">'+
+          MIDS.map(function(m){return '<option value="'+m+'">'+m+'</option>';}).join('')+'</select></div>'+
+      '</div>'+
+      '<div class="two" id="packRow2129" style="margin-top:10px;align-items:end">'+
+        '<div><label class="f" id="packLbl2129">والشريط فيه</label>'+
+          '<div style="display:flex;gap:6px;align-items:center">'+
+            '<span id="packHolderB129" style="flex:1"></span>'+
+            '<span id="packUnit129" class="small" style="min-width:44px;font-weight:800;color:#17307f"></span>'+
+          '</div></div><div></div>'+
+      '</div>';
+    /* نحط الحقول الأصلية جوه البلوك */
+    var holderA=wrap.querySelector('#packHolderA129');
+    var holderB=wrap.querySelector('#packHolderB129');
+    var pbHost=pb.parentNode, psHost=ps.parentNode;
+    holderA.appendChild(pb);
+    holderB.appendChild(ps);
+    /* نشيل الحاويات الفاضية القديمة لو بقت فاضية */
+    [pbHost,psHost].forEach(function(h){
+      if(h&&h!==holderA&&h!==holderB&&!h.querySelector('input,select,textarea')&&h.parentNode){
+        if((h.innerText||'').trim()===''||h.querySelector('.small'))h.parentNode.removeChild(h);
+      }
+    });
+    /* نحطه بعد بلوك الوحدات (قبل الأسعار) */
+    var priceH=null;
+    var all=card.querySelectorAll('h2.sec');
+    for(var i=0;i<all.length;i++){if((all[i].textContent||'').indexOf('الأسعار')===0){priceH=all[i];break;}}
+    if(priceH&&priceH.parentNode)priceH.parentNode.insertBefore(wrap,priceH);
+    else{var host=card.querySelector('.card')||card;host.appendChild(wrap);}
+    var ms=el('midUnit129');
+    if(ms)ms.addEventListener('change',paint);
+    var us=el('unitIn');
+    if(us)us.addEventListener('change',function(){setTimeout(paint,0);});
+    /* القيمة المحفوظة */
+    var it=null;
+    try{
+      var sv=card.querySelector('[data-act="item-save"]');
+      var id=sv?sv.getAttribute('data-id'):'';
+      it=id?itemById(id):null;
+    }catch(e){}
+    var savedMid=(it&&it.x104&&it.x104.midUnit)?it.x104.midUnit:'';
+    if(savedMid&&MIDS.indexOf(savedMid)>-1)ms.value=savedMid;
+    else if(it&&Number(it.perStrip)===0)ms.value='مفيش';
+    paint();
+  }
+  var _itemForm=itemForm;
+  itemForm=function(){
+    var r=_itemForm.apply(null,arguments);
+    setTimeout(function(){try{build();}catch(e){}},420);
+    return r;
+  };
+  var _save=saveItem;
+  saveItem=function(editId){
+    var m=mid();
+    var res=_save.apply(null,arguments);
+    try{
+      var it=editId?itemById(editId):(db.items.length?db.items[db.items.length-1]:null);
+      if(it){
+        it.x104=it.x104||{};
+        it.x104.midUnit=(m==='مفيش'?'':m);
+        save();
+      }
+    }catch(e){}
+    return res;
+  };
+  window.__pack129={mid:mid,paint:paint};
 })();
 
 /* ==== _app3.js ==== */
