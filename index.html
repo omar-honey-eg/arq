@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797154460";
+var __BUILD__="b1797158122";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -17031,6 +17031,134 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     }
     /* مفيش نافذة مفتوحة: نسيب Esc للسلوك القديم (رجوع) */
   },true);
+})();
+
+/* ==== _app127.js ==== */
+/* ================= build 127: أشكال الوحدة الحقيقية في السوق المصري ================= */
+/* القايمة القديمة كانت ٨ أشكال بس. هنا بنوسّعها لأشكال الصرف الفعلية،
+   مع جمع كل شكل عشان النصوص تطلع مظبوطة في السلة والفاتورة والتقارير.
+   إضافة للقايمة بس — مفيش أي تغيير في أصناف أو أسعار أو أرصدة موجودة. */
+(function(){
+  window.__m127=1;
+  var UNITS=['قرص','كبسولة','كبسولة طرية','أمبول','فيال','زجاجة','كيس','كيس فوار','لبوس','تحميلة','كريم','مرهم','جل','أنبوبة','بخاخ','نقطة','قطرة','محلول','لاصق','سرنجة','شمعة','غسول','بودرة'];
+  var PLURAL={
+    'قرص':'أقراص','كبسولة':'كبسولات','كبسولة طرية':'كبسولات طرية','أمبول':'أمبولات','فيال':'فيالات',
+    'زجاجة':'زجاجات','كيس':'أكياس','كيس فوار':'أكياس فوارة','لبوس':'لبوس','تحميلة':'تحاميل',
+    'كريم':'كريم','مرهم':'مرهم','جل':'جل','أنبوبة':'أنابيب','بخاخ':'بخاخ','نقطة':'نقط','قطرة':'قطر',
+    'محلول':'محاليل','لاصق':'لاصقات','سرنجة':'سرنجات','شمعة':'شمع','غسول':'غسول','بودرة':'بودرة'
+  };
+  unitList=function(){return UNITS.slice();};
+  unitPlural=function(name){
+    if(!name)return 'وحدة';
+    if(PLURAL[name])return PLURAL[name];
+    /* شكل جديد اتكتب بإيد المستخدم: نجمع العربي البسيط */
+    if(/ة$/.test(name))return name.slice(0,-1)+'ات';
+    return name;
+  };
+  window.__units127={list:function(){return UNITS.slice();},plural:function(n){return unitPlural(n);}};
+})();
+
+/* ==== _app128.js ==== */
+/* ================= build 128: نسبة المكسب → سعر الشراء ================= */
+/* خانة «نسبة المكسب %» ظاهرة جنب سعر البيع. بتحسب سعر الشراء الصافي للعلبة:
+       الشراء = بيع العلبة ÷ (1 + النسبة/100)
+   والصافي ده هو اللي بيروح لدفعة المخزون (نفس مسار «الصافي بعد الخصم» الموجود)،
+   فالتكلفة اللي بتدخل في الربح هي نفسها.
+   الحساب شغال في الاتجاهين: تعدّل النسبة تتحسب الشراء، وتعدّل الشراء/البيع تتحدّث النسبة.
+   مفيش أي تغيير على أصناف أو دفعات أو أسعار قديمة. */
+(function(){
+  window.__m128=1;
+  function el(id){return document.getElementById(id);}
+  function num(v){var n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0;}
+  function r2(n){return Math.round((Number(n)||0)*100)/100;}
+  function boxSell(){return num((el('pBoxIn')||{}).value);}
+  function netCost(){return num((el('costNet117')||{}).value);}
+  function marginFromNet(){
+    var s=boxSell(),c=netCost();
+    if(!(s>0)||!(c>0))return null;
+    return r2((s-c)/c*100);
+  }
+  function hint(){
+    var h=el('marginHint128'); if(!h)return;
+    var m=num((el('margin128')||{}).value), s=boxSell();
+    if(!(s>0)){h.textContent='اكتب سعر العلبة الأول';return;}
+    if((el('margin128')||{}).value===''){h.textContent='';return;}
+    if(m<=-100){h.textContent='النسبة لازم تكون أكبر من -100';return;}
+    var c=r2(s/(1+m/100));
+    h.textContent='سعر الشراء = '+c+' ج.م للعلبة';
+  }
+  function setNet(c){
+    var n=el('costNet117'); if(!n)return;
+    n.value=c>0?String(c):'';
+    try{n.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
+  }
+  function applyMargin(){
+    var mi=el('margin128'); if(!mi)return;
+    var s=boxSell(), m=num(mi.value);
+    if(!(s>0)){hint();return;}
+    if(mi.value===''){hint();return;}
+    if(m<=-100){hint();return;}
+    setNet(r2(s/(1+m/100)));
+    hint();
+  }
+  function refreshMargin(force){
+    var mi=el('margin128'); if(!mi)return;
+    if(!force&&document.activeElement===mi){hint();return;}
+    var m=marginFromNet();
+    if(m==null){hint();return;}
+    mi.value=String(m);
+    hint();
+  }
+  function inject(){
+    var card=el('sheetCard'); if(!card||el('margin128'))return;
+    var pbox=el('pBoxIn'); if(!pbox)return;
+    var host=pbox.parentNode; if(!host||!host.parentNode)return;
+    var wrap=document.createElement('div');
+    wrap.className='two';
+    wrap.style.marginTop='8px';
+    wrap.innerHTML='<div><label class="f" for="margin128">نسبة المكسب %</label>'+
+      '<input class="field" id="margin128" type="number" inputmode="decimal" step="0.5" placeholder="مثال 25">'+
+      '<span class="small muted" id="marginHint128" style="display:block;margin-top:4px"></span></div><div></div>';
+    host.parentNode.insertBefore(wrap,host.nextSibling);
+    var mi=el('margin128');
+    if(mi)mi.addEventListener('input',applyMargin);
+    var pb=el('pBoxIn');
+    if(pb)pb.addEventListener('input',function(){setTimeout(function(){refreshMargin(false);},0);});
+    var nc=el('costNet117');
+    if(nc)nc.addEventListener('input',function(){setTimeout(function(){refreshMargin(false);},0);});
+    /* عند الفتح: النسبة المحفوظة، أو محسوبة من السعر والتكلفة الحالية */
+    var it=null;
+    try{
+      var t=card.querySelector('[data-act="item-save"]');
+      var id=t?t.getAttribute('data-id'):'';
+      it=id?itemById(id):null;
+    }catch(e){}
+    var saved=(it&&it.x104&&it.x104.marginPct!=null)?Number(it.x104.marginPct):null;
+    if(saved!=null&&isFinite(saved)){ mi.value=String(saved); hint(); }
+    else { refreshMargin(true); }
+  }
+  var _itemForm=itemForm;
+  itemForm=function(){
+    var r=_itemForm.apply(null,arguments);
+    setTimeout(function(){try{inject();}catch(e){}},380);
+    return r;
+  };
+  var _save=saveItem;
+  saveItem=function(editId){
+    var mv=el('margin128');
+    var m=(mv&&mv.value!=='')?num(mv.value):null;
+    var res=_save.apply(null,arguments);
+    try{
+      var it=editId?itemById(editId):(db.items.length?db.items[db.items.length-1]:null);
+      if(it&&m!=null){
+        it.x104=it.x104||{};
+        it.x104.marginPct=m;
+        save();
+      }
+    }catch(e){}
+    return res;
+  };
+  window.__margin128={calc:function(s,m){return r2(num(s)/(1+num(m)/100));},apply:applyMargin,refresh:refreshMargin};
 })();
 
 /* ==== _app3.js ==== */
