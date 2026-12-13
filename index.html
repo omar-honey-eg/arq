@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797153518";
+var __BUILD__="b1797154170";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16910,6 +16910,85 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   };
   setTimeout(function(){try{inject();}catch(e){}},900);
   window.__fefo124={add:function(id){posTap51(id);},setBatch:setLineBatch,sheet:batchSheet};
+})();
+
+/* ==== _app125.js ==== */
+/* ================= build 125: الفاتورة المطبوعة تتقفل من التعديل ================= */
+/* أول ما الفاتورة تتطبع بنعلّم عليها printedAt. بعد كده:
+   - «فتح للتعديل» بيتقفل وبيتحول لرسالة بتوجه للمرتجع.
+   - أي محاولة تعديل أو حذف للفاتورة المطبوعة بتترفض.
+   الفواتير القديمة اللي ملهاش printedAt تفضل مفتوحة زي ما هي. */
+(function(){
+  window.__m125=1;
+  function el(id){return document.getElementById(id);}
+  function find(id){try{return saleById(id);}catch(e){return null;}}
+  function isPrinted(s){return !!(s&&s.printedAt);}
+  function whenTxt(iso){
+    try{
+      var d=new Date(iso);
+      return d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+    }catch(e){return '';}
+  }
+  /* الطباعة = قفل */
+  var _print=printSale66;
+  printSale66=function(s){
+    try{
+      if(s&&s.id&&!s.printedAt){ s.printedAt=new Date().toISOString(); save(); }
+    }catch(e){}
+    return _print.apply(null,arguments);
+  };
+  /* الطباعة من زرار الإيصال (rcpt-print / rcpt-print2) = قفل كمان */
+  window.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="rcpt-print"],[data-act="rcpt-print2"]'):null;
+    if(!b)return;
+    var s=find(b.getAttribute('data-id'));
+    if(!s||s.printedAt)return;
+    try{ s.printedAt=new Date().toISOString(); save(); }catch(x){}
+  },true);
+  /* منع التعديل/الحذف للفاتورة المطبوعة */
+  window.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="inv-reopen101"],[data-act="sale-del"]'):null;
+    if(!b)return;
+    var s=find(b.getAttribute('data-id'));
+    if(!isPrinted(s))return;
+    e.preventDefault();e.stopPropagation();
+    if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+    try{toast('الفاتورة #'+s.no+' اتطبعت — مفيش تعديل عليها. اعمل مرتجع من شاشة المرتجعات.');}catch(x){}
+  },true);
+  /* في قائمة الفواتير: الزرار يبان مقفول ومكتوب عليه السبب */
+  function paintLock(){
+    var box=el('invList101');if(!box)return;
+    var btns=box.querySelectorAll('[data-act="inv-reopen101"]');
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i],s=find(b.getAttribute('data-id'));
+      if(!isPrinted(s)||b.getAttribute('data-locked124')==='1')continue;
+      b.setAttribute('data-locked124','1');
+      b.textContent='مطبوعة — التعديل بمرتجع';
+      b.style.opacity='.55';
+      b.style.cursor='default';
+      var row=b.parentNode;
+      if(row&&!row.querySelector('.lock125')){
+        var t=document.createElement('div');
+        t.className='lock125 small muted';
+        t.style.marginTop='6px';
+        t.textContent='اتطبعت '+whenTxt(s.printedAt)+' — مفيش تعديل بعد الطباعة، التصحيح بمرتجع.';
+        row.appendChild(t);
+      }
+    }
+  }
+  var _open=openSheet;
+  openSheet=function(){
+    var r=_open.apply(null,arguments);
+    setTimeout(paintLock,40);
+    return r;
+  };
+  var _render=render;
+  render=function(){
+    var r=_render.apply(null,arguments);
+    setTimeout(paintLock,60);
+    return r;
+  };
+  window.__lock125={printed:function(id){var s=find(id);return !!(s&&s.printedAt);},paint:paintLock};
 })();
 
 /* ==== _app3.js ==== */
