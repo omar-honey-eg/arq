@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797160315";
+var __BUILD__="b1797161184";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -17608,14 +17608,17 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     function row(html){var d=document.createElement('div');d.innerHTML=html;return d.firstChild;}
     function pair(a,b){var d=document.createElement('div');d.className='two';d.style.cssText='margin-top:10px;align-items:end';if(a)d.appendChild(a);if(b)d.appendChild(b);return d;}
 
-    var bigUnit=row('<div><label class="f">الوحدة الكبرى</label><div class="small" style="font-weight:800;color:#17307f;padding:9px 0">العلبة</div></div>');
+    /* نسبة المكسب فوق خالص قبل العلبة */
+    if(rowMargin){rowMargin.style.marginTop='0';rowMargin.style.marginBottom='4px';wrap.appendChild(rowMargin);}
+    var sepM=row('<div style="border-top:1px solid #e5e9f2;margin:10px 0 0"></div>');
+    wrap.appendChild(sepM);
+    var bigUnit=row('<div><label class="f" id="bigUnitLbl133">الوحدة الكبرى</label><div class="small" style="font-weight:800;color:#17307f;padding:9px 0">العلبة</div></div>');
     wrap.appendChild(pair(bigUnit,rowBox));
     wrap.appendChild(pair(rowMid,rowA));
     wrap.appendChild(pair(rowOf(unitSel),rowB));
     var sep=row('<div class="small muted" style="margin-top:12px;padding-top:8px;border-top:1px solid #e5e9f2">الأسعار دي بتتحسب لوحدها من سعر العلبة — مش بتتعدل بإيدك</div>');
     wrap.appendChild(sep);
     wrap.appendChild(pair(rowStrip,rowUnit));
-    if(rowMargin){rowMargin.style.marginTop='10px';wrap.appendChild(rowMargin);}
     if(rowMin){rowMin.style.marginTop='10px';wrap.appendChild(rowMin);}
 
     /* نحط الكارت الجديد مكان قسم الوحدات القديم */
@@ -17653,7 +17656,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     }
 
     /* اللافتات بأسلوب عمر */
-    var big=el('order133').querySelector('label.f');
+    var big=el('bigUnitLbl133');
     if(big)big.textContent='الوحدة الكبرى';
     labelize();
     var ms=el('midUnit129');
