@@ -7604,7 +7604,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797168083";
+var __BUILD__="b1797174257";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18364,6 +18364,77 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       }catch(e){}
     },60);
   };
+})();
+
+/* ==== _app138.js ==== */
+/* ================= نسخة ظاهرة في الفوتر + تحديث مضمون (build 138) ================= */
+(function(){
+  var B=(function(){
+    try{ if(window.__BUILD__)return window.__BUILD__; }catch(e){}
+    try{
+      var t=(document.currentScript&&document.currentScript.textContent)||'';
+      var m=t.match(/__BUILD__\s*=\s*"([^"]+)"/);
+      if(m)return m[1];
+    }catch(e){}
+    try{
+      var m2=document.documentElement.innerHTML.match(/__BUILD__\s*=\s*"([^"]+)"/);
+      if(m2)return m2[1];
+    }catch(e){}
+    return '?';
+  })();
+
+  function hardRefresh(){
+    try{
+      if('caches' in window){caches.keys().then(function(ks){ks.forEach(function(k){try{caches.delete(k);}catch(e){}});});}
+    }catch(e){}
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){
+        navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){try{r.update&&r.update();}catch(e){}});});
+      }
+    }catch(e){}
+    setTimeout(function(){location.replace(location.pathname+'?v='+Date.now());},250);
+  }
+
+  function pill(){
+    var el=document.getElementById('appVer138');
+    if(el)return el;
+    el=document.createElement('div');
+    el.id='appVer138';
+    el.setAttribute('dir','ltr');
+    el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:3px;z-index:70;'+
+      'font:10px/1.5 Cairo,system-ui,sans-serif;color:#94a3b8;background:rgba(255,255,255,.78);'+
+      'padding:1px 9px;border-radius:9px;cursor:pointer;letter-spacing:.2px;direction:ltr;'+
+      'box-shadow:0 1px 2px rgba(15,23,42,.06)';
+    el.textContent='نسخة '+B;
+    el.title='دوس لتحديث البرنامج لأحدث نسخة';
+    el.addEventListener('click',hardRefresh);
+    document.body.appendChild(el);
+    return el;
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pill);else pill();
+  setTimeout(pill,900);
+
+  /* تسجيل الـsw مع تجاهل كاش المتصفح لملف الـsw نفسه + فحص عند كل رجوع للتطبيق */
+  try{
+    if('serviceWorker' in navigator){
+      var ok=(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1');
+      if(ok){
+        navigator.serviceWorker.register('pharmacy-sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){
+          window.__reg138=reg;
+          try{reg.update();}catch(e){}
+        }).catch(function(){});
+        document.addEventListener('visibilitychange',function(){
+          if(document.visibilityState!=='visible')return;
+          try{ if(window.__reg138)window.__reg138.update(); }catch(e){}
+        });
+        window.addEventListener('focus',function(){
+          try{ if(window.__reg138)window.__reg138.update(); }catch(e){}
+        });
+      }
+    }
+  }catch(e){}
+
+  window.__ver138={build:B,refresh:hardRefresh};
 })();
 
 /* ==== _app3.js ==== */
