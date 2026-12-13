@@ -7604,7 +7604,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797179208";
+var __BUILD__="b1797179524";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18474,7 +18474,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return {w:50,h:30,preset:'50x30'};
   }
   function saveCfg(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
-  var PRESETS=[['50x30',50,30],['40x30',40,30],['50x30',50,30],['50x40',50,40],['58x40',58,40],['60x40',60,40]];
+  var PRESETS=[['50x30',50,30],['40x30',40,30],['50x40',50,40]];
 
   /* واجهة صغيرة فوق شيت الملصقات لاختيار مقاس الاستيكر */
   function sizeRow(){
@@ -18692,6 +18692,78 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   },true);
 
   window.__prset140={version:'140',lblCfg:lblCfg};
+})();
+
+/* ==== _app141.js ==== */
+/* ================= build 141: مدخل ظاهر لطباعة الملصقات =================
+   - زرار «طباعة ملصق باركود» جوه شيت تعديل الصنف.
+   - زرار «طباعة ملصقات» في شاشة المخزون (كل الأصناف، مع البحث والفلتر الموجودين).
+   - بيفتحوا شيت الملصقات الموجود؛ في حالة الصنف الواحد بيتفلتر عليه أوتوماتيك.
+*/
+(function(){
+  function openLabelsFor(name){
+    try{ labelsSheet(); }catch(e){ return; }
+    if(name){
+      setTimeout(function(){
+        try{ ui.lbl.q=name; var q=document.getElementById('lblQ'); if(q)q.value=name; drawLabels58(); }catch(e){}
+      },60);
+    }
+  }
+
+  /* ١) زرار جوه شيت تعديل الصنف */
+  document.addEventListener('click',function(e){
+    var el=e.target.closest('[data-act="item-edit"]');if(!el)return;
+    var id=el.getAttribute('data-id');
+    setTimeout(function(){
+      try{
+        var card=document.getElementById('sheetCard');
+        if(!card||card.querySelector('[data-act="lbl-edit141"]'))return;
+        var b=document.createElement('button');
+        b.className='btn ghost wide';
+        b.setAttribute('data-act','lbl-edit141');
+        b.setAttribute('data-id',id||'');
+        b.style.cssText='margin-top:10px';
+        b.textContent='طباعة ملصق باركود';
+        card.appendChild(b);
+      }catch(err){}
+    },220);
+  },true);
+
+  document.addEventListener('click',function(e){
+    var el=e.target.closest('[data-act="lbl-edit141"]');if(!el)return;
+    var id=el.getAttribute('data-id'),name='';
+    try{ var it=itemById(id); if(it)name=dispNm(it); }catch(err){}
+    openLabelsFor(name);
+  },true);
+
+  /* ٢) زرار في شاشة المخزون */
+  var _render141=render;
+  render=function(){
+    var r=_render141.apply(null,arguments);
+    try{
+      if(route!=='stock')return r;
+      var v=$('view');if(!v||v.querySelector('[data-act="lbl-stock141"]'))return r;
+      var wrap=document.createElement('div');
+      wrap.className='chips';
+      wrap.style.cssText='padding:8px 0 0;flex-wrap:wrap;gap:6px';
+      var b=document.createElement('button');
+      b.className='chip';
+      b.setAttribute('data-act','lbl-stock141');
+      b.textContent='🏷️ طباعة ملصقات';
+      wrap.appendChild(b);
+      var anchor=v.querySelector('.chips');
+      if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor);
+      else v.insertBefore(wrap,v.firstChild);
+    }catch(e){}
+    return r;
+  };
+
+  document.addEventListener('click',function(e){
+    var el=e.target.closest('[data-act="lbl-stock141"]');if(!el)return;
+    openLabelsFor('');
+  },true);
+
+  window.__lblentry141={version:'141'};
 })();
 
 /* ==== _app3.js ==== */
