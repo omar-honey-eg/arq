@@ -4,9 +4,9 @@
  "description": "أجزخانة — برنامج لإدارة الصيدليات: فاتورة بيع، مخزون وصلاحية، مشتريات وخزينة، شغال أوفلاين.",
  "lang": "ar",
  "dir": "rtl",
- "start_url": "./pharmacy.html",
+ "start_url": "./",
  "scope": "./",
- "id": "./pharmacy.html",
+ "id": "./",
  "display": "standalone",
  "display_override": [
   "standalone",
@@ -35,4 +35,5 @@
    "purpose": "maskable"
   }
  ]
+} ]
 }
