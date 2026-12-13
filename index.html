@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797161934";
+var __BUILD__="b1797162085";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -17841,6 +17841,30 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     }
     if(e.key==='ArrowDown'){ if(move(t,1)){e.preventDefault();e.stopPropagation();} return; }
     if(e.key==='ArrowUp'){ if(move(t,-1)){e.preventDefault();e.stopPropagation();} return; }
+  },true);
+
+  /* ---------- تحديث إجمالي السطر فوراً مع أي كتابة ---------- */
+  document.addEventListener('input',function(e){
+    var t=e.target;
+    if(!t||!t.getAttribute)return;
+    var pl=t.getAttribute('data-pl');
+    if(!pl||pl==='exp')return;
+    var i=parseInt(t.getAttribute('data-i'),10);
+    var l=(ui.pur&&ui.pur.lines)?ui.pur.lines[i]:null;
+    if(!l)return;
+    if(pl==='discVal')l.discVal=(t.value===''?'':Math.max(0,num(t.value)));
+    else l[pl]=Math.max(0,num(t.value));
+    var tr=t.closest?t.closest('tr'):null;
+    if(!tr)return;
+    var cell=tr.querySelector('.c-tot');
+    if(!cell)return;
+    var gross=(Number(l.boxes)||0)*(Number(l.costBox)||0), disc=0;
+    try{ disc=plDisc77(l); }catch(err){ disc=0; }
+    var net=Math.round((gross-disc)*100)/100;
+    var units=Math.round((Number(l.boxes)||0)*(Number(l.unitsPerBox)||1));
+    cell.innerHTML='<b style="font-size:13.5px">'+money(net)+'</b>'+
+      (disc>0?'<div class="small" style="font-size:11px;color:#b91c1c;text-decoration:line-through">'+money(gross)+'</div>':'')+
+      '<div class="small muted" style="font-size:11px">'+units+' وحدة</div>';
   },true);
 
   /* ---------- عرض أعرض + تلميح ---------- */
