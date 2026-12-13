@@ -1,5 +1,5 @@
 /* أجزخانة — service worker (نسخة الاستقرار: شبكة أولًا والكاش للطوارئ) */
-var CACHE='aqr-shell-safe10';
+var CACHE='aqr-shell-safe11';
 var SHELL=['./index.html','./pharmacy.html','./pharmacy.webmanifest','./drugs.json'];
 
 self.addEventListener('install',function(e){
@@ -59,4 +59,3 @@ self.addEventListener('fetch',function(e){
     /* لو أي حاجة رمت، منسيبش الطلب يفشل — الشبكة تتولى */
   }
 });
- 
