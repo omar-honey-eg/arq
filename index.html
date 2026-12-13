@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797163815";
+var __BUILD__="b1797164192";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18213,6 +18213,17 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
       }
     }
   }
+
+  var st=document.createElement('style');
+  st.id='css135';
+  st.textContent=
+    '.tbl92 table{table-layout:auto!important}'+
+    '.tbl92 th,.tbl92 td{white-space:nowrap}'+
+    '.tbl92 td:nth-child(3){min-width:150px}'+
+    '.tbl92 td:nth-child(1){min-width:170px;max-width:260px;overflow:hidden;text-overflow:ellipsis}'+
+    '.tbl92 td:nth-child(7){min-width:74px}'+
+    '.tbl92 td:nth-child(3) button{white-space:nowrap}';
+  document.head.appendChild(st);
 
   var _clh135=cartLinesHtml;
   cartLinesHtml=function(){
