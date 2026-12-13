@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797166681";
+var __BUILD__="b1797167041";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18320,6 +18320,48 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     }
     if(code)_lastPur={code:code,t:now};
     return _sp136.apply(null,arguments);
+  };
+})();
+
+/* ==== _app137.js ==== */
+/* ================= build 137: فورم الصنف يفتح لوحده بعد إضافة صنف جديد بالباركود من فاتورة الشراء ================= */
+(function(){
+  window.__m137=1;
+  var _pn137=purAddNew;
+  var _cs137=closeSheet;
+  var restore=false;
+
+  purAddNew=function(name){
+    var before=db.items.length;
+    var r=_pn137.apply(null,arguments);
+    var created=(db.items.length>before)?db.items[db.items.length-1]:null;
+    if(created&&created.bc){
+      restore=true;
+      try{
+        itemForm(created);
+        var pk=document.getElementById('picked');
+        if(pk)pk.classList.add('hidden');
+        var q=document.getElementById('drugQ');
+        if(q){q.value=created.name;q.focus();try{q.select();}catch(e){}}
+        var t=document.querySelector('#sheetCard .sheet-head h2');
+        if(t)t.textContent='كمّل بيانات الصنف';
+      }catch(e){restore=false;}
+    }
+    return r;
+  };
+
+  closeSheet=function(){
+    _cs137.apply(null,arguments);
+    if(!restore)return;
+    restore=false;
+    setTimeout(function(){
+      try{
+        if(ui.pur&&ui.pur.lines){
+          ui.pur.lines.forEach(function(l){var it=itemById(l.itemId);if(it)l.name=it.name;});
+          if(ui.pur.lines.length)drawPurSheet();
+        }
+      }catch(e){}
+    },60);
   };
 })();
 
