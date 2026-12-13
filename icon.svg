@@ -1,18 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2b57c8"/>
-      <stop offset="1" stop-color="#17307f"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <g transform="translate(256 250) rotate(-45)">
-    <rect x="-150" y="-62" width="300" height="124" rx="62" fill="#ffffff" opacity="0.18"/>
-    <path d="M-150 0a62 62 0 0 1 62-62h88v124h-88a62 62 0 0 1-62-62z" fill="#ffffff"/>
-    <path d="M0 -62h88a62 62 0 0 1 0 124H0z" fill="#dbe6ff"/>
-  </g>
-  <g fill="#ffffff">
-    <rect x="238" y="352" width="36" height="92" rx="18"/>
-    <rect x="210" y="380" width="92" height="36" rx="18"/>
-  </g>
-</svg>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b57c8"/><stop offset="1" stop-color="#132a6e"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d27a"/><stop offset="1" stop-color="#c9982f"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<g transform="translate(256 256) scale(1) translate(-256 -256)">
+<path d="M138 150 H374" stroke="#ffffff" stroke-width="22" stroke-linecap="round"/>
+<path d="M150 172 C150 320 196 372 256 372 C316 372 362 320 362 172" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round"/>
+<path d="M256 372 v46 M204 424 h104" stroke="#ffffff" stroke-width="22" stroke-linecap="round"/>
+<text x="256" y="330" text-anchor="middle" font-family="Cairo" font-weight="800" font-size="210" fill="url(#gold)">ع</text>
+<ellipse cx="316" cy="236" rx="17" ry="13" fill="url(#gold)"/><circle cx="323" cy="232" r="4" fill="#132a6e"/>
+</g></svg>
