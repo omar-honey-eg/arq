@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797154170";
+var __BUILD__="b1797154460";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16989,6 +16989,48 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return r;
   };
   window.__lock125={printed:function(id){var s=find(id);return !!(s&&s.printedAt);},paint:paintLock};
+})();
+
+/* ==== _app126.js ==== */
+/* ================= build 126: اقفل أي نافذة من الكيبورد (Esc أو X) ================= */
+/* أي شيت/بوب-أب في البرنامج: Esc يقفله، وزرار X على الكيبورد كمان.
+   - لو المؤشر في خانة كتابة، X بيتكتب حرف عادي ومش بيقفل حاجة.
+   - Esc بيقفل الشيت حتى لو المؤشر في خانة.
+   - شاشة السكانر بتتقفل بنفس الزرارين.
+   - بنوقف باقي هاندلرات Esc القديمة عشان مايحصلش «قفل + رجوع» مع بعض. */
+(function(){
+  window.__m126=1;
+  function el(id){return document.getElementById(id);}
+  function shown(e){return !!(e&&!e.classList.contains('hidden'));}
+  function typing(t){
+    if(!t)return false;
+    var tag=(t.tagName||'').toUpperCase();
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return true;
+    return !!t.isContentEditable;
+  }
+  window.addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    var k=e.key||'';
+    var isEsc=(k==='Escape'||k==='Esc');
+    var isX=(k==='x'||k==='X');
+    if(!isEsc&&!isX)return;
+    if(isX&&typing(e.target))return;          /* اكتب حرف x عادي */
+    var scan=el('scanwrap');
+    if(shown(scan)){
+      e.preventDefault();
+      try{e.stopPropagation();}catch(x){}
+      try{stopScanner();}catch(x){}
+      return;
+    }
+    var sheet=el('sheet');
+    if(shown(sheet)){
+      e.preventDefault();
+      try{e.stopPropagation();}catch(x){}
+      try{closeSheet();}catch(x){}
+      return;
+    }
+    /* مفيش نافذة مفتوحة: نسيب Esc للسلوك القديم (رجوع) */
+  },true);
 })();
 
 /* ==== _app3.js ==== */
