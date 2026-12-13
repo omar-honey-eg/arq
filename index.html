@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797153242";
+var __BUILD__="b1797153518";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -8221,14 +8221,23 @@ function cartStep51(key,d){
   db.draft=ui.cart;save();render();
 }
 
-/* ---- sale: chosen batch first, then the rest ---- */
+/* ---- sale: chosen batch first, then the rest (FEFO: الأقرب انتهاءً أولًا) ---- */
+function byFefo(a,b){
+  var ea=a.exp||'', eb=b.exp||'';
+  if(!ea&&!eb)return byArrival(a,b);
+  if(!ea)return 1;                 /* اللي ملهاش صلاحية آخر الترتيب */
+  if(!eb)return -1;
+  if(ea<eb)return -1;
+  if(ea>eb)return 1;
+  return byArrival(a,b);
+}
 createSale=function(discount,paid,payType,customerId){
   var lines=[],subtotal=0,cost=0;
   ui.cart.forEach(function(l){
     var it=itemById(l.itemId);if(!it)return;
     var u=l.unit||'box',f=unitFactor(it,u),price=priceFor(it,u);
     var need=Math.round(l.qty*f),take=need,used=[];
-    var bs=openBatches(it.id).slice().sort(byArrival);
+    var bs=openBatches(it.id).slice().sort(byFefo);
     if(l.batchId){
       var fb=batchById51(l.batchId);
       if(fb&&fb.remaining>0)bs=[fb].concat(bs.filter(function(x){return x.id!==fb.id;}));
@@ -16794,6 +16803,113 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     setTimeout(function(){refocus(true);},80);
   },false);
   window.__focus123={now:function(){refocus(true);return document.activeElement&&document.activeElement.id;},box:function(){return scanBox()?scanBox().id:'';}};
+})();
+
+/* ==== _app124.js ==== */
+/* ================= build 124: البيع يسحب من أقرب دفعة انتهاءً أولًا (FEFO) ================= */
+/* - الإضافة من البحث بتدخل السطر من غير ما تثبت دفعة، فالسحب وقت البيع بيمشي
+     على الدفعات بالأقرب انتهاءً أولًا (byFefo في createSale) وبيوزّع على أكتر من دفعة.
+   - شيبس «اختار تاريخ الدفعة» اتشالت من مسار الإضافة العادي.
+   - الاختيار اليدوي بقى زرار صغير «الدفعة» على سطر السلة (لو الزبون طلب تاريخ معين). */
+(function(){
+  window.__m124=1;
+  function el(id){return document.getElementById(id);}
+  function q(s){return document.querySelector(s);}
+  /* الإضافة العادية: مفيش تثبيت دفعة */
+  posTap51=function(id){
+    var it=itemById(id);if(!it)return;
+    var bs=openBatches(id);
+    if(!bs.length){try{toast('«'+dispNm(it)+'» الرصيد صفر');}catch(e){}return;}
+    ui.posBatchPick=null;
+    posAddLine51(id,null);
+  };
+  /* تغيير دفعة سطر موجود */
+  function setLineBatch(key,batchId){
+    var line=null;
+    (ui.cart||[]).forEach(function(l){if(cartKey(l)===key)line=l;});
+    if(!line)return;
+    var it=itemById(line.itemId);if(!it)return;
+    var target={itemId:line.itemId,unit:line.unit||'box',batchId:batchId||null};
+    /* لو فيه سطر تاني بنفس الصنف/الوحدة/الدفعة ندمج */
+    for(var i=0;i<ui.cart.length;i++){
+      var x=ui.cart[i];
+      if(x===line)continue;
+      if(x.itemId===target.itemId&&(x.unit||'box')===target.unit&&(x.batchId||'')===(target.batchId||'')){
+        x.qty=(Number(x.qty)||0)+(Number(line.qty)||0);
+        ui.cart.splice(ui.cart.indexOf(line),1);
+        db.draft=ui.cart;save();render();return;
+      }
+    }
+    line.batchId=batchId||null;
+    /* نتأكد إن الكمية مش أكبر من المتاح */
+    var avail=batchId?((batchById51(batchId)||{}).remaining||0):qtyOf(it.id);
+    var f=unitFactor(it,line.unit||'box');
+    var maxQ=Math.floor(avail/f);
+    if(maxQ>0&&line.qty>maxQ)line.qty=maxQ;
+    if(line.qty<1)line.qty=1;
+    db.draft=ui.cart;save();render();
+  }
+  function batchSheet(key){
+    var line=null;
+    (ui.cart||[]).forEach(function(l){if(cartKey(l)===key)line=l;});
+    if(!line)return;
+    var it=itemById(line.itemId);if(!it)return;
+    var bs=openBatches(it.id).slice().sort(function(a,b){
+      var ea=a.exp||'',eb=b.exp||'';
+      if(!ea&&!eb)return 0; if(!ea)return 1; if(!eb)return -1;
+      return ea<eb?-1:(ea>eb?1:0);
+    });
+    var h='<div class="card"><b style="font-size:13px">'+esc(dispNm(it))+'</b>'+
+      '<div class="small muted" style="margin-top:2px">الافتراضي إن البرنامج يسحب من الأقرب انتهاءً لوحده. اختار دفعة معيّنة بس لو الزبون طلبها.</div>'+
+      '<button class="btn '+(line.batchId?'ghost':'primary')+' wide" data-act="line-batch-set" data-key="'+esc(key)+'" data-b="" style="margin-top:10px">تلقائي — الأقرب انتهاءً أولًا</button>'+
+      '<div style="margin-top:8px">';
+    bs.forEach(function(b){
+      var on=(line.batchId||'')===b.id;
+      var d=daysToEnd(b.exp);
+      var cs=d<0?'color:#b91c1c':(d<=90?'color:#b45309':'');
+      h+='<button class="btn '+(on?'primary':'ghost')+' wide" data-act="line-batch-set" data-key="'+esc(key)+'" data-b="'+esc(b.id)+'" style="margin-bottom:6px">'+
+        esc(fmtMonth(b.exp))+' · '+esc(unitsText(b.remaining,it))+
+        '<span class="small muted" style="display:block;font-size:11px;'+cs+'">شراء '+money(b.cost||0)+' ج.م للوحدة'+(d<0?' · منتهي':(d<=90?' · قرب ينتهي':''))+'</span></button>';
+    });
+    h+='</div></div>';
+    openSheet('دفعة '+dispNm(it),h);
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-act="line-batch124"],[data-act="line-batch-set"]'):null;
+    if(!t)return;
+    var act=t.getAttribute('data-act');
+    e.preventDefault();e.stopPropagation();
+    if(act==='line-batch124'){batchSheet(t.getAttribute('data-key'));return;}
+    setLineBatch(t.getAttribute('data-key'),t.getAttribute('data-b')||null);
+    try{toast('اتظبطت الدفعة');}catch(x){}
+    try{closeSheet();}catch(x){}
+  },true);
+  /* زرار «الدفعة» جنب + في سطر السلة */
+  function inject(){
+    var btns=document.querySelectorAll('[data-act="cart-inc"]');
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i],host=b.parentNode;
+      if(!host||host.querySelector('[data-act="line-batch124"]'))continue;
+      var key=b.getAttribute('data-key')||b.getAttribute('data-id');
+      if(!key)continue;
+      var n=document.createElement('button');
+      n.type='button';
+      n.setAttribute('data-act','line-batch124');
+      n.setAttribute('data-key',key);
+      n.title='تغيير دفعة السطر';
+      n.textContent='الدفعة';
+      n.style.cssText='margin-inline-start:4px;font:inherit;font-size:10.5px;padding:2px 6px;border:1px solid #dbe4f3;border-radius:8px;background:#fff;color:#17307f;font-weight:800;cursor:pointer';
+      host.appendChild(n);
+    }
+  }
+  var _render=render;
+  render=function(){
+    var r=_render.apply(null,arguments);
+    setTimeout(function(){try{inject();}catch(e){}},60);
+    return r;
+  };
+  setTimeout(function(){try{inject();}catch(e){}},900);
+  window.__fefo124={add:function(id){posTap51(id);},setBatch:setLineBatch,sheet:batchSheet};
 })();
 
 /* ==== _app3.js ==== */
