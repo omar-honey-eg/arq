@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>أجزخانة</title>
+<meta name="theme-color" content="#1e40af">
+<link rel="manifest" href="./pharmacy.webmanifest?v=4">
+<link rel="icon" href="./icon.svg?v=4">
+<meta http-equiv="refresh" content="0;url=./index.html">
+<script>
+(function(){
+  try{
+    var q=location.search||'', h=location.hash||'';
+    location.replace('./index.html'+q+h);
+  }catch(e){ location.href='./index.html'; }
+})();
+</script>
+<style>
+  html,body{height:100%;margin:0;background:#1e40af;color:#fff;font-family:Cairo,system-ui,-apple-system,sans-serif}
+  .w{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+  .b{width:64px;height:64px;border-radius:18px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:26px}
+  a{color:#fff;opacity:.9}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="b">⏳</div>
+  <div>جاري فتح أجزخانة…</div>
+  <div><a href="./index.html">افتح البرنامج</a></div>
+</div>
+</body>
+</html>
