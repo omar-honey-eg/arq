@@ -7604,7 +7604,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797178870";
+var __BUILD__="b1797179208";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18610,7 +18610,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return ''+
     '<div class="card"><h2 class="sec">طابعة الفواتير<span class="ln"></span></h2>'+
       '<div class="small muted" style="margin:-4px 0 8px">مقاس ورق الفاتورة الافتراضي. اختيار الطابعة نفسها بيتم من نافذة الطباعة بتاعة ويندوز — البرنامج بيضبط المقاس بس.</div>'+
-      '<div class="chips">'+paperChip('80','٨٠ مم (رول)')+paperChip('58','٥٨ مم (رول)')+paperChip('a4','A4')+'</div>'+
+      '<div class="chips" style="flex-wrap:wrap;gap:6px">'+paperChip('80','٨٠ مم (رول)')+paperChip('58','٥٨ مم (رول)')+paperChip('a4','A4')+'</div>'+
       '<div class="two" style="margin-top:10px">'+
         '<div><label class="f" for="prCopies">عدد النسخ</label><input class="field" id="prCopies" type="number" min="1" max="5" step="1" value="'+p.copies+'"></div>'+
         '<div><label class="f" for="prFont">مقاس الخط (px)</label><input class="field" id="prFont" type="number" min="8" max="18" step="1" value="'+p.font+'"></div>'+
@@ -18620,7 +18620,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     '</div>'+
     '<div class="card"><h2 class="sec">طابعة الملصقات<span class="ln"></span></h2>'+
       '<div class="small muted" style="margin:-4px 0 8px">مقاس الاستيكر اللي بيطبع عليه الباركود. تقدر تغيّره في أي وقت، وبيتحفظ كافتراضي.</div>'+
-      '<div class="chips">'+lblChip('50x30','50×30 مم')+lblChip('40x30','40×30 مم')+lblChip('50x40','50×40 مم')+lblChip('custom','مخصص')+'</div>'+
+      '<div class="chips" style="flex-wrap:wrap;gap:6px">'+lblChip('50x30','50×30 مم')+lblChip('40x30','40×30 مم')+lblChip('50x40','50×40 مم')+lblChip('custom','مخصص')+'</div>'+
       (l.preset==='custom'
         ? '<div class="two" style="margin-top:10px">'+
             '<div><label class="f" for="lblW">العرض (مم)</label><input class="field" id="lblW" type="number" min="20" max="110" value="'+l.w+'"></div>'+
