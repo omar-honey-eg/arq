@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797163167";
+var __BUILD__="b1797163815";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18108,6 +18108,125 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   };
 
   window.__pur134={focusRow:focusRow,rowHtml:rowHtml,parseExp:parseExp,disp:dispExp,norm:normAllExp,tax:lineTax,taxSum:lineTaxSum};
+})();
+
+/* ==== _app135.js ==== */
+/* ================= build 135: فاتورة البيع — إنتر بين السطور + ترتيب أعمدة موحّد مع المشتريات ================= */
+(function(){
+  window.__m135=1;
+  function el(id){return document.getElementById(id);}
+  function isQty(t){
+    return !!(t&&t.classList&&(t.classList.contains('qi92')||t.classList.contains('cl60-in')));
+  }
+  function qtyInputs(){
+    return Array.prototype.slice.call(document.querySelectorAll('.tbl92 .qi92, .cl60-in'));
+  }
+  function keyOf(x){return x?(x.getAttribute('data-qk')||x.getAttribute('data-key')||''):'';}
+
+  /* ---------- التنقل بالإنتر والأسهم ---------- */
+  var lastQty=null,lastAt=0;
+  document.addEventListener('focusin',function(e){
+    if(isQty(e.target)){ lastQty=e.target; lastAt=Date.now(); }
+  },true);
+
+  function moveFrom(from,dir){
+    var list=qtyInputs();
+    var idx=list.indexOf(from);
+    if(idx<0){
+      var k=keyOf(from);
+      for(var i=0;i<list.length;i++){ if(keyOf(list[i])===k){idx=i;break;} }
+    }
+    if(idx<0)return false;
+    var next=list[idx+dir];
+    if(next){ try{next.focus();next.select();}catch(e){try{next.focus();}catch(e2){}} return true; }
+    if(dir>0){
+      var q=el('posQ');
+      if(q){ try{q.focus();q.select();}catch(e){try{q.focus();}catch(e2){}} return true; }
+    }
+    return false;
+  }
+
+  /* بنستخدم keyup لأن الهاندلرز القديمة بتوقف keydown على خانات الكمية */
+  document.addEventListener('keyup',function(e){
+    var k=e.key;
+    if(k!=='Enter'&&k!=='ArrowDown'&&k!=='ArrowUp')return;
+    if(!lastQty)return;
+    if(Date.now()-lastAt>4000)return;
+    var from=lastQty;
+    lastQty=null;
+    var dir=(k==='ArrowUp')?-1:1;
+    setTimeout(function(){ moveFrom(from,dir); },40);
+  },true);
+
+  /* ---------- ترتيب الأعمدة زي جدول المشتريات ---------- */
+  /* الترتيب الأصلي في build 92:
+     0 كود · 1 اسم · 2 صلاحية · 3 وحدة · 4 كمية · 5 سعر البيع · 6 رصيد · 7 حد الطلب
+     8 %خصم · 9 قيمة الخصم · 10 بعد الخصم · 11 نواقص · 12 حذف
+     الترتيب الجديد: اسم · وحدة · كمية · سعر البيع · خصم% · قيمة الخصم · الإجمالي
+                     · صلاحية · رصيد · حد الطلب · نواقص · كود · حذف */
+  var ORDER=[1,3,4,5,8,9,10,2,6,7,11,0,12];
+  var LABELS={8:'خصم %',9:'قيمة الخصم',10:'الإجمالي',2:'الصلاحية',6:'الرصيد',7:'حد الطلب',11:'نواقص',0:'كود الصنف',12:''};
+
+  function reorderTbl(root){
+    var tbl=root.querySelector('.tbl92 table');
+    if(!tbl)return;
+    var ths=Array.prototype.slice.call(tbl.querySelectorAll('thead tr th'));
+    if(ths.length===ORDER.length){
+      var head=ths[0].parentNode;
+      ORDER.forEach(function(src){
+        var th=ths[src];
+        if(!th)return;
+        if(LABELS[src]!=null)th.textContent=LABELS[src];
+        head.appendChild(th);
+      });
+    }
+    var rows=tbl.querySelectorAll('tbody tr');
+    for(var r=0;r<rows.length;r++){
+      var tr=rows[r],tds=Array.prototype.slice.call(tr.children);
+      if(tds.length!==ORDER.length)continue;
+      ORDER.forEach(function(src){ if(tds[src])tr.appendChild(tds[src]); });
+    }
+  }
+
+  /* ---------- الموبايل: نفس ترتيب القراءة (اسم · كمية · خصم · إجمالي) ---------- */
+  function tidyCards(root){
+    var cards=root.querySelectorAll('.cartline.cl60');
+    for(var i=0;i<cards.length;i++){
+      var c=cards[i];
+      var top=c.querySelector('.cl60-top');
+      var tot=top?top.querySelector('.tot'):null;
+      var disc=c.querySelector('.cl60-disc');
+      if(tot&&disc){
+        tot.style.cssText='font-size:15px;font-weight:900;color:#17307f;margin-inline-start:auto';
+        var box=disc.querySelector('.cl60-tot134');
+        if(!box){
+          box=document.createElement('span');
+          box.className='cl60-tot134';
+          box.style.cssText='display:flex;gap:6px;align-items:center;margin-inline-start:auto';
+          var lab=document.createElement('span');
+          lab.className='small muted';
+          lab.textContent='الإجمالي';
+          box.appendChild(lab);
+          disc.appendChild(box);
+        }
+        box.appendChild(tot);
+      }
+    }
+  }
+
+  var _clh135=cartLinesHtml;
+  cartLinesHtml=function(){
+    var h=_clh135.apply(null,arguments);
+    if(typeof h!=='string'||h.indexOf('class=')<0)return h;
+    try{
+      var tmp=document.createElement('div');
+      tmp.innerHTML=h;
+      if(tmp.querySelector('.tbl92'))reorderTbl(tmp);
+      if(tmp.querySelector('.cl60'))tidyCards(tmp);
+      return tmp.innerHTML;
+    }catch(e){ return h; }
+  };
+  window.__pos135={order:ORDER,move:moveFrom};
 })();
 
 /* ==== _app3.js ==== */
