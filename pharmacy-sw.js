@@ -1,5 +1,5 @@
 /* أجزخانة — service worker (نسخة الاستقرار: شبكة أولًا والكاش للطوارئ) */
-var CACHE='aqr-shell-safe12';
+var CACHE='aqr-shell-safe13';
 var SHELL=['./index.html','./pharmacy.html','./pharmacy.webmanifest','./drugs.json'];
 
 self.addEventListener('install',function(e){
@@ -34,6 +34,31 @@ self.addEventListener('fetch',function(e){
       e.respondWith(
         fetch(req,{cache:'no-store'}).then(function(r){
           if(r&&r.ok){try{caches.open(CACHE).then(function(c){c.put(req,r.clone());}).catch(function(){});}catch(err){}}
+          return r;
+        }).catch(function(){
+          return caches.match(req,{ignoreSearch:true}).then(function(hit){
+            if(hit)return hit;
+            return caches.match('./index.html',{ignoreSearch:true}).then(function(h2){
+              return h2||fetch(req);
+            });
+          }).catch(function(){return fetch(req);});
+        })
+      );
+      return;
+    }
+    e.respondWith(
+      caches.match(req,{ignoreSearch:true}).then(function(hit){
+        if(hit)return hit;
+        return fetch(req).then(function(r){
+          if(r&&r.ok){try{caches.open(CACHE).then(function(c){c.put(req,r.clone());}).catch(function(){});}catch(err){}}
+          return r;
+        });
+      }).catch(function(){return fetch(req);})
+    );
+  }catch(err){
+    /* لو أي حاجة رمت، منسيبش الطلب يفشل — الشبكة تتولى */
+  }
+});
           return r;
         }).catch(function(){
           return caches.match(req,{ignoreSearch:true}).then(function(hit){
