@@ -1,5 +1,5 @@
 /* أجزخانة — service worker (نسخة الاستقرار: شبكة أولًا والكاش للطوارئ) */
-var CACHE='aqr-shell-safe11';
+var CACHE='aqr-shell-safe12';
 var SHELL=['./index.html','./pharmacy.html','./pharmacy.webmanifest','./drugs.json'];
 
 self.addEventListener('install',function(e){
@@ -32,7 +32,7 @@ self.addEventListener('fetch',function(e){
   try{
     if(req.mode==='navigate'||docKey(url)){
       e.respondWith(
-        fetch(req).then(function(r){
+        fetch(req,{cache:'no-store'}).then(function(r){
           if(r&&r.ok){try{caches.open(CACHE).then(function(c){c.put(req,r.clone());}).catch(function(){});}catch(err){}}
           return r;
         }).catch(function(){
