@@ -7604,7 +7604,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797174470";
+var __BUILD__="b1797175381";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18395,13 +18395,30 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     setTimeout(function(){location.replace(location.pathname+'?v='+Date.now());},250);
   }
 
+  function navOffset(){
+    try{
+      var vh=window.innerHeight,best=0,els=document.querySelectorAll('body *');
+      for(var i=0;i<els.length;i++){
+        var e=els[i];
+        if(e.id==='appVer138')continue;
+        var cs=getComputedStyle(e);
+        if(cs.position!=='fixed'&&cs.position!=='sticky')continue;
+        var r=e.getBoundingClientRect();
+        if(r.height<34||r.height>220||r.width<window.innerWidth*0.6)continue;
+        if(Math.abs(r.bottom-vh)>3)continue;
+        if(r.height>best)best=r.height;
+      }
+      return best?Math.round(best)+6:3;
+    }catch(e){return 3;}
+  }
+
   function pill(){
     var el=document.getElementById('appVer138');
     if(el)return el;
     el=document.createElement('div');
     el.id='appVer138';
     el.setAttribute('dir','ltr');
-    var nb=(window.innerWidth<720)?70:3;
+    var nb=navOffset();
     el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+nb+'px;z-index:70;opacity:.85;'+
       'font:10px/1.5 Cairo,system-ui,sans-serif;color:#94a3b8;background:rgba(255,255,255,.78);'+
       'padding:1px 9px;border-radius:9px;cursor:pointer;letter-spacing:.2px;direction:ltr;'+
@@ -18412,7 +18429,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     document.body.appendChild(el);
     return el;
   }
-  function place(){var el=document.getElementById('appVer138');if(el)el.style.bottom=((window.innerWidth<720)?70:3)+'px';}
+  function place(){var el=document.getElementById('appVer138');if(el)el.style.bottom=navOffset()+'px';}
   window.addEventListener('resize',place);
   window.addEventListener('orientationchange',function(){setTimeout(place,300);});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pill);else pill();
