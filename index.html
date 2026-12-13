@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797159050";
+var __BUILD__="b1797160315";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -17278,6 +17278,398 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return res;
   };
   window.__pack129={mid:mid,paint:paint};
+})();
+
+/* ==== _app130.js ==== */
+/* ================= build 130: سعر العلبة هو المدخل الوحيد — الشريط والوحدة محسوبين للقراءة فقط ================= */
+(function(){
+  window.__m130=1;
+  function el(id){return document.getElementById(id);}
+  function num(v){var n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0;}
+  function r2(n){return Math.round((Number(n)||0)*100)/100;}
+
+  function counts(){
+    var pb=Math.max(1,parseInt((el('perBoxIn')||{}).value||'1',10)||1);
+    var ps=Math.max(0,parseInt((el('perStripIn')||{}).value||'0',10)||0);
+    return {perBox:pb,perStrip:ps,units:pb*(ps>0?ps:1)};
+  }
+  function calc(){
+    var box=num((el('pBoxIn')||{}).value);
+    var c=counts();
+    return {box:box,c:c,strip:c.perStrip>0?r2(box/c.perBox):0,unit:r2(box/c.units)};
+  }
+
+  /* الأسعار كلها تتفرّع من سعر العلبة — القيم المتسجلة القديمة مش بتُستخدم في البيع */
+  priceFor=function(it,u){
+    it=it||{};
+    var box=num(it.pBox!=null&&it.pBox!==''?it.pBox:it.price);
+    if(!u||u==='box')return box;
+    var pb=Math.max(1,parseInt(it.perBox||'1',10)||1);
+    var ps=Math.max(0,parseInt(it.perStrip||'0',10)||0);
+    var units=pb*(ps>0?ps:1);
+    if(u==='strip')return ps>0?r2(box/pb):0;
+    if(u==='unit')return r2(box/units);
+    return box;
+  };
+
+  /* أي مكان بيعرض سعر الشريط يعرض المحسوب، مش المتسجل */
+  priceTxt51=function(it){
+    var box=priceFor(it,'box'),sp=priceFor(it,'strip');
+    return 'علبة '+money(box)+(sp>0?' · شريط '+money(sp):'')+' ج.م';
+  };
+
+  function markReadOnly(x){
+    if(!x)return;
+    x.readOnly=true;
+    x.setAttribute('tabindex','-1');
+    x.style.background='#eef2f7';
+    x.style.color='#334155';
+    x.style.cursor='default';
+    x.style.fontWeight='700';
+  }
+  function hintUnder(x,id,text){
+    if(!x||!x.parentNode)return;
+    var h=el(id);
+    if(!h){
+      h=document.createElement('span');
+      h.id=id;
+      h.className='small muted';
+      h.style.cssText='display:block;margin-top:4px';
+      x.parentNode.appendChild(h);
+    }
+    h.textContent=text;
+  }
+  function noteNode(){
+    var n=el('note130');
+    if(!n){
+      n=document.createElement('div');
+      n.id='note130';
+      n.className='small';
+      n.style.cssText='margin-top:8px;padding:9px 10px;border-radius:12px;background:#fef3c7;color:#92400e;line-height:1.5';
+    }
+    return n;
+  }
+
+  function paint(it){
+    var box=el('pBoxIn'); if(!box)return;
+    var s=el('pStripIn'), u=el('pUnitIn');
+    var c=calc();
+    markReadOnly(s); markReadOnly(u);
+    if(s){
+      s.value=c.strip>0?String(c.strip):'';
+      if(s.parentNode)s.parentNode.style.display=c.c.perStrip>0?'':'none';
+    }
+    if(u)u.value=c.unit>0?String(c.unit):'';
+    var uname=(el('unitIn')||{}).value||'وحدة';
+    hintUnder(s,'hint130s',c.c.perStrip>0?('محسوب: سعر العلبة ÷ '+c.c.perBox+' شريط'):'');
+    hintUnder(u,'hint130u','محسوب: سعر العلبة ÷ '+c.c.units+' '+unitPlural(uname));
+
+    var n=el('note130');
+    var parts=[];
+    if(it){
+      var st=num(it.pStrip), un=num(it.pUnit);
+      if(st>0&&Math.abs(st-c.strip)>0.005)parts.push('سعر الشريط كان متسجل '+money(st)+' ج.م');
+      if(un>0&&Math.abs(un-c.unit)>0.005)parts.push('سعر '+uname+' كان متسجل '+money(un)+' ج.م');
+    }
+    if(parts.length){
+      n=noteNode();
+      n.textContent=parts.join(' · ')+' — من دلوقتي البيع بالسعر المحسوب من سعر العلبة، والحفظ بيثبّت المحسوب على الصنف.';
+      if(u&&u.parentNode&&!n.parentNode)u.parentNode.appendChild(n);
+      else if(!n.parentNode&&box.parentNode)box.parentNode.appendChild(n);
+    }else if(n){ n.parentNode&&n.parentNode.removeChild(n); }
+  }
+
+  var _form130=itemForm;
+  itemForm=function(item){
+    _form130.apply(null,arguments);
+    setTimeout(function(){
+      var box=el('pBoxIn'); if(!box)return;
+      var a=el('auto117');
+      if(a){
+        a.checked=true;
+        var lab=a.closest?a.closest('label'):null;
+        if(lab)lab.style.display='none';
+      }
+      var it=item?itemById(item.id):null;
+      function sync(){ paint(it); }
+      ['pBoxIn','perBoxIn','perStripIn'].forEach(function(id){
+        var e=el(id); if(e)e.addEventListener('input',sync);
+      });
+      /* لو أي موديول تاني حاول يكتب فيهم، نرجّع المحسوب فوراً */
+      ['pStripIn','pUnitIn'].forEach(function(id){
+        var e=el(id); if(e)e.addEventListener('input',sync);
+      });
+      var us=el('unitIn');
+      if(us){ us.addEventListener('change',sync); us.addEventListener('input',sync); }
+      window.__sync130=sync;
+      sync();
+    },420);
+  };
+
+  /* الحفظ: نكتب المحسوب في الحقول قبل الحفظ عشان الصنف يتخزن متسق */
+  var _save130=saveItem;
+  saveItem=function(){
+    var box=el('pBoxIn');
+    if(box){
+      var s=el('pStripIn'), u=el('pUnitIn'), c=calc();
+      if(s)s.value=c.strip>0?String(c.strip):'';
+      if(u)u.value=c.unit>0?String(c.unit):'';
+    }
+    return _save130.apply(null,arguments);
+  };
+
+  window.__prices130={
+    derived:function(it){
+      it=it||{};
+      var box=num(it.pBox!=null&&it.pBox!==''?it.pBox:it.price);
+      var pb=Math.max(1,parseInt(it.perBox||'1',10)||1);
+      var ps=Math.max(0,parseInt(it.perStrip||'0',10)||0);
+      var units=pb*(ps>0?ps:1);
+      return {strip:ps>0?r2(box/pb):0,unit:r2(box/units),units:units};
+    },
+    probe:function(it,u){return priceFor(it,u);},
+    txt:function(it){return priceTxt51(it);},
+    mismatched:function(){
+      try{
+        return (db.items||[]).filter(function(it){
+          var d=window.__prices130.derived(it);
+          var st=num(it.pStrip), un=num(it.pUnit);
+          return (st>0&&Math.abs(st-d.strip)>0.005)||(un>0&&Math.abs(un-d.unit)>0.005);
+        });
+      }catch(e){ return []; }
+    }
+  };
+})();
+
+/* ==== _app131.js ==== */
+/* ================= build 131: فحص أسعار الشريط والوحدة مقابل المحسوب من سعر العلبة ================= */
+(function(){
+  window.__m131=1;
+  function num(v){var n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0;}
+  function r2(n){return Math.round((Number(n)||0)*100)/100;}
+  function derived(it){
+    var box=num(it&&(it.pBox!=null&&it.pBox!==''?it.pBox:it.price));
+    var pb=Math.max(1,parseInt((it&&it.perBox)||'1',10)||1);
+    var ps=Math.max(0,parseInt((it&&it.perStrip)||'0',10)||0);
+    var units=pb*(ps>0?ps:1);
+    return {strip:ps>0?r2(box/pb):0,unit:r2(box/units),units:units,perBox:pb,perStrip:ps,box:box};
+  }
+  function mismatches(){
+    var out=[];
+    ((typeof db!=='undefined'&&db.items)||[]).forEach(function(it){
+      var d=derived(it), st=num(it.pStrip), un=num(it.pUnit);
+      var ds=(d.perStrip>0&&st>0&&Math.abs(st-d.strip)>0.005);
+      var du=(un>0&&Math.abs(un-d.unit)>0.005);
+      if(ds||du)out.push({it:it,d:d,st:st,un:un,ds:ds,du:du});
+    });
+    return out;
+  }
+  function open(){
+    var list=mismatches();
+    var h='';
+    if(!list.length){
+      h='<div class="empty"><div class="ic">✓</div><h3>كله متظبط</h3><p>مفيش صنف سعر الشريط أو الوحدة المتسجل عنده مختلف عن الحساب من سعر العلبة.</p></div>';
+    }else{
+      h='<div class="small muted" style="margin-bottom:10px;line-height:1.6">'+list.length+' صنف عندهم سعر شريط أو وحدة متسجل بقيمة مختلفة عن المحسوب من سعر العلبة. البيع بقى بالسعر المحسوب، ولما تحفظ الصنف بيتثبّت المحسوب عليه.</div>';
+      list.forEach(function(x){
+        var u=x.it.unit||'وحدة';
+        var stripLine=x.d.perStrip>0
+          ? ('شريط: '+(x.ds?('<s>'+money(x.st)+'</s> ← <b>'+money(x.d.strip)+'</b>'):'متظبط ('+money(x.d.strip)+')'))
+          : 'مفيش شرايط في العلبة';
+        var unitLine=u+': '+(x.du?('<s>'+money(x.un)+'</s> ← <b>'+money(x.d.unit)+'</b>'):'متظبط ('+money(x.d.unit)+')');
+        h+='<article class="item" style="margin-bottom:8px;padding:10px">'+
+           '<div class="row"><div class="nm" style="flex:1"><b>'+esc(x.it.name)+'</b>'+
+           '<div class="small muted">العلبة '+money(x.d.box)+' ج.م · '+(x.d.perStrip>0?(x.d.perBox+' شريط × '+x.d.perStrip+' '+esc(u)):(x.d.perBox+' '+esc(u)+' في العلبة'))+'</div></div></div>'+
+           '<div class="small" style="margin-top:5px">'+stripLine+'</div>'+
+           '<div class="small">'+unitLine+'</div></article>';
+      });
+    }
+    openSheet('فحص أسعار الشريط والوحدة',h);
+  }
+  var _vi=viewItems;
+  viewItems=function(){
+    var h=_vi.apply(null,arguments);
+    var n=0;
+    try{ n=mismatches().length; }catch(e){}
+    var warn=n>0;
+    var btn='<div style="margin:0 0 10px"><button class="btn '+(warn?'':'ghost')+' wide" data-act="prices-check" style="'+(warn?'background:#b45309;border-color:#b45309;color:#fff':'')+'">فحص أسعار الشريط والوحدة'+(n?' ('+n+' صنف)':'')+'</button></div>';
+    var s=String(h);
+    var anchor='<button class="btn ghost" data-act="cat-open">+ من الكتالوج</button></div>';
+    if(s.indexOf(anchor)>-1)return s.replace(anchor, anchor+btn);
+    if(s.indexOf('data-act="items-export"')>-1){
+      return s.replace('<button class="chip" data-act="items-export">تصدير CSV</button>', '<button class="chip" data-act="prices-check">فحص أسعار الشريط'+(n?' ('+n+')':'')+'</button><button class="chip" data-act="items-export">تصدير CSV</button>');
+    }
+    return s;
+  };
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-act="prices-check"]'):null;
+    if(!t)return;
+    e.preventDefault();
+    e.stopPropagation();
+    open();
+  },true);
+  window.__prices131={list:function(){return mismatches().map(function(x){return {name:x.it.name,storedStrip:x.st,storedUnit:x.un,calc:x.d};});},open:open};
+})();
+
+/* ==== _app132.js ==== */
+/* ================= build 132: تحذير مرة واحدة عند أول فتح بعد التحديث — أصناف أسعارها هتتغير ================= */
+(function(){
+  window.__m132=1;
+  var KEY='arq.priceWarn130.v1';
+  function seen(){try{return localStorage.getItem(KEY)==='1';}catch(e){return true;}}
+  function markSeen(){try{localStorage.setItem(KEY,'1');}catch(e){}}
+  function list(){try{return (window.__prices131&&window.__prices131.list())||[];}catch(e){return [];}}
+  function show(){
+    var L=list();
+    if(!L.length){markSeen();return;}
+    var h='<div class="small" style="line-height:1.75;margin-bottom:10px">'+
+      'فيه <b>'+L.length+' صنف</b> سعر الشريط أو سعر الوحدة المتسجل عندهم مختلف عن السعر المحسوب من سعر العلبة. '+
+      'من الإصدار ده سعر العلبة هو المدخل الوحيد، والبيع بالشريط أو بالقرص بقى بالسعر المحسوب — يعني أسعارهم هتتغير من أول فاتورة.'+
+      '</div>'+
+      '<div class="small muted" style="line-height:1.7;margin-bottom:12px">سعر العلبة والدفعات والتكلفة والأرصدة زي ما هي، ومفيش حاجة اتشالت. تقدر تراجع كل صنف بالسعر القديم والجديد من «فحص أسعار الشريط والوحدة» في شاشة الأصناف.</div>'+
+      '<button class="btn primary wide" data-act="prices-check" style="margin-bottom:8px">شوف الأصناف اللي هتتغير ('+L.length+')</button>'+
+      '<button class="btn ghost wide" data-act="pricewarn-ok">تمام، فهمت</button>';
+    openSheet('أسعار هتتغير بعد التحديث',h);
+    markSeen();
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-act="pricewarn-ok"]'):null;
+    if(!t)return;
+    e.preventDefault();e.stopPropagation();
+    try{closeSheet();}catch(err){}
+  },true);
+  function openNow(){try{return typeof sheetOpen!=='undefined'&&sheetOpen;}catch(e){return false;}}
+  var tries=0;
+  var iv=setInterval(function(){
+    tries++;
+    var ready=false;
+    try{ ready=(typeof db!=='undefined'&&db&&db.items&&document.querySelector('#view')&&document.querySelector('[data-sec89="stock"]')); }catch(e){}
+    if(!ready){ if(tries>60)clearInterval(iv); return; }
+    if(seen()){ clearInterval(iv); return; }
+    if(openNow()){ if(tries>60)clearInterval(iv); return; }
+    clearInterval(iv);
+    show();
+  },500);
+  window.__priceWarn132={show:show,reset:function(){try{localStorage.removeItem(KEY);}catch(e){}}};
+})();
+
+/* ==== _app133.js ==== */
+/* ================= build 133: ترتيب شاشة الصنف — علبة ← سعرها ← شريط ← قرص ← الأسعار المحسوبة ← النسبة ================= */
+(function(){
+  window.__m133=1;
+  function el(id){return document.getElementById(id);}
+  function rowOf(x){return x?x.parentNode:null;}
+  function hide(x){if(x&&x.style)x.style.display='none';}
+
+  var MID_IN={ 'شريط':'الشريط', 'كيس':'الكيس', 'فيال':'الفيال', 'أنبوبة':'الأنبوبة', 'علبة صغيرة':'العلبة الصغيرة', 'مفيش':'الشريط' };
+  function moveNote(){
+    var n=el('note130'), w=el('order133');
+    if(n&&w&&n.parentNode!==w){w.appendChild(n);}
+  }
+  function labelize(){
+    var mid=el('midUnit129');
+    var m=(mid&&mid.value)||'شريط';
+    var l1=el('packLbl1129'), l2=el('packLbl2129');
+    if(l1)l1.textContent='كام في العلبة';
+    if(l2)l2.textContent='كام في '+(MID_IN[m]||m);
+    var mlab=mid&&mid.parentNode?mid.parentNode.querySelector('label'):null;
+    if(mlab)mlab.textContent='الوحدة المتوسطة';
+    var rowB=l2?rowOf(l2):null;
+    if(rowB)rowB.style.display=(m==='مفيش')?'none':'';
+    moveNote();
+    var u=el('unitIn');
+    var uname=(u&&u.value)||'وحدة';
+    var su=el('packUnit129'); if(su)su.textContent=uname;
+    var pu=el('pUnitIn');
+    if(pu&&pu.parentNode){
+      var lab=pu.parentNode.querySelector('label');
+      if(lab)lab.textContent='سعر '+uname+' (ج.م)';
+    }
+  }
+
+  function build(){
+    var card=el('sheetCard');
+    if(!card||el('order133'))return;
+    var box=el('pBoxIn'), strip=el('pStripIn'), unit=el('pUnitIn');
+    var mid=el('midUnit129'), unitSel=el('unitIn'), margin=el('margin128');
+    var lblA=el('packLbl1129'), lblB=el('packLbl2129'), minIn=el('minIn');
+    if(!box||!strip||!unit||!mid||!unitSel)return;
+
+    var rowBox=rowOf(box), rowStrip=rowOf(strip), rowUnit=rowOf(unit);
+    var rowMid=rowOf(mid), rowA=lblA?rowOf(lblA):null, rowB=lblB?rowOf(lblB):null;
+    var rowMargin=margin?rowOf(margin):null, rowMin=minIn?rowOf(minIn):null;
+    if(!rowBox||!rowStrip||!rowUnit||!rowMid||!rowA||!rowB)return;
+
+    var wrap=document.createElement('div');
+    wrap.id='order133';
+    wrap.className='card';
+    wrap.style.cssText='margin-top:10px;padding:12px';
+
+    function row(html){var d=document.createElement('div');d.innerHTML=html;return d.firstChild;}
+    function pair(a,b){var d=document.createElement('div');d.className='two';d.style.cssText='margin-top:10px;align-items:end';if(a)d.appendChild(a);if(b)d.appendChild(b);return d;}
+
+    var bigUnit=row('<div><label class="f">الوحدة الكبرى</label><div class="small" style="font-weight:800;color:#17307f;padding:9px 0">العلبة</div></div>');
+    wrap.appendChild(pair(bigUnit,rowBox));
+    wrap.appendChild(pair(rowMid,rowA));
+    wrap.appendChild(pair(rowOf(unitSel),rowB));
+    var sep=row('<div class="small muted" style="margin-top:12px;padding-top:8px;border-top:1px solid #e5e9f2">الأسعار دي بتتحسب لوحدها من سعر العلبة — مش بتتعدل بإيدك</div>');
+    wrap.appendChild(sep);
+    wrap.appendChild(pair(rowStrip,rowUnit));
+    if(rowMargin){rowMargin.style.marginTop='10px';wrap.appendChild(rowMargin);}
+    if(rowMin){rowMin.style.marginTop='10px';wrap.appendChild(rowMin);}
+
+    /* نحط الكارت الجديد مكان قسم الوحدات القديم */
+    var anchor=null;
+    var h2s=card.querySelectorAll('h2.sec');
+    for(var i=0;i<h2s.length;i++){
+      if((h2s[i].textContent||'').trim().indexOf('الوحدات')===0){anchor=h2s[i];break;}
+    }
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor);
+    else (card.querySelector('.card')||card).appendChild(wrap);
+
+    /* نخفي الأقسام القديمة اللي فضيت */
+    if(anchor)hide(anchor);
+    var priceH=null;
+    for(var j=0;j<h2s.length;j++){
+      if((h2s[j].textContent||'').trim().indexOf('الأسعار')===0){priceH=h2s[j];break;}
+    }
+    if(priceH)hide(priceH);
+    hide(el('pack129'));
+    /* كارت «تقسيم العلبة» القديم في متقدم — بقى تكرار */
+    var pb117=el('perBox117');
+    if(pb117){
+      var n=pb117;
+      while(n&&n.parentNode&&n.parentNode!==card)n=n.parentNode;
+      if(n&&n!==card)hide(n);
+    }
+    /* أي .two أو div فاضي من الأقسام القديمة */
+    var leftovers=card.querySelectorAll('div.two');
+    for(var k=0;k<leftovers.length;k++){
+      var d=leftovers[k];
+      if(d.id==='order133'||wrap.contains(d))continue;
+      if(d.querySelector('input,select,textarea,button'))continue;
+      if((d.innerText||'').trim()!=='')continue;
+      hide(d);
+    }
+
+    /* اللافتات بأسلوب عمر */
+    var big=el('order133').querySelector('label.f');
+    if(big)big.textContent='الوحدة الكبرى';
+    labelize();
+    var ms=el('midUnit129');
+    if(ms)ms.addEventListener('change',function(){setTimeout(labelize,0);});
+    var us=el('unitIn');
+    if(us)us.addEventListener('change',function(){setTimeout(labelize,0);});
+    moveNote();
+  }
+
+  var _form133=itemForm;
+  itemForm=function(){
+    var r=_form133.apply(null,arguments);
+    setTimeout(function(){try{build();}catch(e){}},820);
+    return r;
+  };
+  window.__order133={build:build,labelize:labelize};
 })();
 
 /* ==== _app3.js ==== */
