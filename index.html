@@ -7603,7 +7603,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797151112";
+var __BUILD__="b1797153242";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -16733,6 +16733,67 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     fields:function(){return fields().map(function(e){return e.id||(e.getAttribute('data-pl')+':'+e.getAttribute('data-i'));});},
     next:function(id){var e=el(id);if(!e)return 'no '+id;goNext(e);return document.activeElement.id||document.activeElement.getAttribute('data-pl');}
   };
+})();
+
+/* ==== _app123.js ==== */
+/* ================= build 123: المؤشر يرجع لخانة السكانر/البحث لوحده ================= */
+/* بعد أي عملية في شاشة البيع (إضافة، +، −، مسح سطر، إغلاق أي شيت، حفظ فاتورة)
+   المؤشر بيرجع لخانة البحث/السكانر عشان ما نلمسش الماوس بين عمليتين.
+   مش بناخد المؤشر لو المستخدم واقف في خانة بيكتب فيها. */
+(function(){
+  window.__m123=1;
+  function el(id){return document.getElementById(id);}
+  function scanBox(){
+    var a=el('posQ'), b=el('purQ');
+    if(a&&a.offsetParent!==null)return a;
+    if(b&&b.offsetParent!==null)return b;
+    return null;
+  }
+  function busy(){
+    var a=document.activeElement;
+    if(!a||a===document.body||a===document.documentElement)return false;
+    var t=(a.tagName||'').toUpperCase();
+    if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return true;
+    if(a.isContentEditable)return true;
+    return false;
+  }
+  function sheetOpen(){
+    var s=el('sheet');
+    return !!(s&&!s.classList.contains('hidden'));
+  }
+  function desk(){try{return window.matchMedia('(min-width:1024px)').matches;}catch(e){return true;}}
+  function refocus(force){
+    if(!desk())return;   /* على الموبايل التركيز بيفتح الكيبورد — منلمسوش */
+    var box=scanBox();
+    if(!box)return;
+    if(!force&&busy())return;
+    try{box.focus({preventScroll:true});}catch(e){try{box.focus();}catch(_e){}}
+    var n=String(box.value||'').length;
+    try{box.setSelectionRange(n,n);}catch(e){}
+  }
+  /* بعد كل رسم للشاشة */
+  var _render=render;
+  render=function(){
+    var r=_render.apply(null,arguments);
+    setTimeout(function(){
+      if(!sheetOpen())refocus(false);
+    },30);
+    return r;
+  };
+  /* بعد قفل أي شيت */
+  var _close=closeSheet;
+  closeSheet=function(){
+    var r=_close.apply(null,arguments);
+    setTimeout(function(){refocus(true);},60);
+    return r;
+  };
+  /* بعد + و − ومسح السطر */
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="cart-inc"],[data-act="cart-dec"],[data-act="cart-del"],[data-act="cart-line-del"]'):null;
+    if(!b)return;
+    setTimeout(function(){refocus(true);},80);
+  },false);
+  window.__focus123={now:function(){refocus(true);return document.activeElement&&document.activeElement.id;},box:function(){return scanBox()?scanBox().id:'';}};
 })();
 
 /* ==== _app3.js ==== */
