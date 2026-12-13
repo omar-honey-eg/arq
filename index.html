@@ -7604,7 +7604,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797179524";
+var __BUILD__="b1797180091";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -18764,6 +18764,155 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   },true);
 
   window.__lblentry141={version:'141'};
+})();
+
+/* ==== _app142.js ==== */
+/* ================= build 142: مدخل الملصقات في المخزون + ماركة الطابعة + معاينة قبل الطباعة ================= */
+(function(){
+
+  /* ---------- ١) زرار «طباعة ملصقات» في شاشة الأصناف/المخزون ---------- */
+  function injectStockBtn(){
+    try{
+      var v=document.getElementById('view');
+      if(!v)return;
+      if(v.querySelector('[data-act="lbl-stock142"]'))return;
+      /* الشاشة بتاعة المخزون فيها شرايح الأصناف (items-filter) أو زرار صنف جديد (item-new) */
+      if(!v.querySelector('[data-act="items-filter"],[data-act="item-new"]'))return;
+      var b=document.createElement('button');
+      b.className='chip';
+      b.setAttribute('data-act','lbl-stock142');
+      b.textContent='🏷️ طباعة ملصقات';
+      var host=v.querySelector('[data-act="items-export"]');
+      if(host&&host.parentNode&&host.parentNode.classList&&/chips|row/.test(host.parentNode.className||'')){
+        host.parentNode.appendChild(b);
+        return;
+      }
+      var wrap=document.createElement('div');
+      wrap.className='chips';
+      wrap.style.cssText='padding:8px 0 0;flex-wrap:wrap;gap:6px';
+      wrap.appendChild(b);
+      var anchor=v.querySelector('.chips');
+      if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor);
+      else v.insertBefore(wrap,v.firstChild);
+    }catch(e){}
+  }
+  var _render142=render;
+  render=function(){
+    var r=_render142.apply(null,arguments);
+    injectStockBtn();
+    return r;
+  };
+  document.addEventListener('click',function(e){
+    var el=e.target.closest('[data-act="lbl-stock142"]');if(!el)return;
+    try{labelsSheet();}catch(err){try{toast('مش قادر أفتح شيت الملصقات');}catch(_){}}
+  },true);
+
+  /* ---------- ٢) ماركة الطابعة ---------- */
+  var BRANDS=[
+    {k:'xprinter', t:'Xprinter (استيكرات ٥٠×٣٠)', paper:'80', font:11, lbl:{preset:'50x30',w:50,h:30}},
+    {k:'fujitsu',  t:'Fujitsu FP-1000 (٨٠ مم)',    paper:'80', font:12, lbl:{preset:'50x30',w:50,h:30}},
+    {k:'epson',    t:'Epson TM-T20 / T88 (٨٠ مم)', paper:'80', font:11, lbl:{preset:'50x40',w:50,h:40}},
+    {k:'gen58',    t:'طابعة ٥٨ مم عامة',            paper:'58', font:10, lbl:{preset:'40x30',w:40,h:30}},
+    {k:'a4',       t:'طابعة A4 (ورق عادي)',         paper:'a4', font:12, lbl:{preset:'50x30',w:50,h:30}}
+  ];
+  function brandOf(k){for(var i=0;i<BRANDS.length;i++)if(BRANDS[i].k===k)return BRANDS[i];return null;}
+  function brandNow(){var p=printCfg();return p.brand||'';}
+  function brandHtml(){
+    var cur=brandNow();
+    var h='<div class="card"><h2 class="sec">ماركة الطابعة<span class="ln"></span></h2>'+
+      '<div class="small muted" style="margin:-4px 0 8px">اختار الماركة وهي تظبط المقاس وحجم الخط لوحدها، وتقدر تعدّل بعدها. اختيار الطابعة نفسها (اللي متوصلة) بيتم من نافذة الطباعة بتاعة ويندوز — البرنامج مش بيختار طابعة.</div>'+
+      '<select class="field" data-act="brand142">'+
+      '<option value="">— من غير ماركة (إعداد يدوي) —</option>';
+    BRANDS.forEach(function(b){
+      h+='<option value="'+b.k+'"'+(cur===b.k?' selected':'')+'>'+b.t+'</option>';
+    });
+    h+='</select></div>';
+    return h;
+  }
+  function applyBrand(k){
+    var b=brandOf(k);
+    var p=printCfg();
+    p.brand=k||'';
+    if(b){
+      p.paper=b.paper;
+      p.font=b.font;
+      var LKEY='arq.labelSize.v1';
+      var l=null;
+      try{l=JSON.parse(localStorage.getItem(LKEY)||'null');}catch(e){}
+      if(!l||!l.w||!l.h)l={w:50,h:30,preset:'50x30'};
+      l.preset=b.lbl.preset;l.w=b.lbl.w;l.h=b.lbl.h;
+      try{localStorage.setItem(LKEY,JSON.stringify(l));}catch(e){}
+    }
+    db.settings.printCfg=p;
+    try{save();}catch(e){}
+    try{applyPrintCfg();}catch(e){}
+  }
+  var _ps142=printSettingsHtml;
+  printSettingsHtml=function(){
+    var h=_ps142.apply(null,arguments);
+    return brandHtml()+h;
+  };
+  document.addEventListener('change',function(e){
+    if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-act')==='brand142'){
+      applyBrand(e.target.value);
+      try{render();}catch(err){}
+    }
+  },true);
+
+  /* ---------- ٣) معاينة قبل الطباعة ---------- */
+  var _print142=window.print;
+  var allowPrint=false;
+  function pdSizeText(){
+    try{
+      var L=window.__lastPage140;
+      if(L&&L.hmm)return (L.paper==='a4'?'A4':(L.paper==='58'?'٥٨ مم':'٨٠ مم'))+' · ارتفاع الصفحة '+L.hmm+' مم';
+    }catch(e){}
+    var p=printCfg();
+    return (p.paper==='a4'?'A4':(p.paper==='58'?'٥٨ مم':'٨٠ مم'));
+  }
+  function previewHtml(src){
+    return '<div class="sheet" id="pv142" style="z-index:9999">'+
+      '<div class="sheet-card" style="max-width:720px">'+
+      '<div class="row"><b>معاينة قبل الطباعة</b><span class="spacer"></span>'+
+      '<button class="btn ghost" data-act="pv-cancel142" style="padding:6px 12px">إلغاء</button></div>'+
+      '<div class="small muted" style="margin:4px 0 8px">'+pdSizeText()+' — دي الصفحة اللي هتطلع. اختيار الطابعة نفسها من نافذة ويندوز.</div>'+
+      '<div id="pvBox142" style="background:#eef2fb;border:1px solid #d6e0f5;border-radius:14px;padding:12px;max-height:52vh;overflow:auto">'+
+        '<div id="pvScaled142" style="background:#fff;box-shadow:0 6px 18px rgba(20,40,90,.14);margin:0 auto;width:max-content">'+src+'</div>'+
+      '</div>'+
+      '<button class="btn primary wide" data-act="pv-print142" style="margin-top:12px">اطبع</button>'+
+      '</div></div>';
+  }
+  function closePv(){var e=document.getElementById('pv142');if(e&&e.parentNode)e.parentNode.removeChild(e);}
+  window.print=function(){
+    try{applyPrintCfg();}catch(e){}
+    if(allowPrint){allowPrint=false;return _print142.apply(window,arguments);}
+    var srcEl=document.querySelector('#printDoc .pd')||document.querySelector('.rcpt')||document.querySelector('#printDoc');
+    if(!srcEl)return _print142.apply(window,arguments);
+    closePv();
+    var holder=document.createElement('div');
+    holder.innerHTML=previewHtml('');
+    document.body.appendChild(holder);
+    var box=document.getElementById('pvScaled142');
+    var clone=srcEl.cloneNode(true);
+    clone.style.transform='none';
+    box.appendChild(clone);
+    /* تصغير للمقاس المناسب */
+    try{
+      var pw=box.getBoundingClientRect().width||380;
+      var avail=Math.min(660,window.innerWidth-120);
+      var k=avail/pw;if(k>1)k=1;
+      if(k<1){box.style.transform='scale('+k+')';box.style.transformOrigin='top center';box.parentNode.style.height=(box.getBoundingClientRect().height*k+8)+'px';}
+    }catch(e){}
+    return undefined;
+  };
+  document.addEventListener('click',function(e){
+    var el=e.target.closest('[data-act]');if(!el)return;
+    var a=el.getAttribute('data-act');
+    if(a==='pv-cancel142'){closePv();return;}
+    if(a==='pv-print142'){closePv();allowPrint=true;try{window.print();}catch(err){}return;}
+  },true);
+
+  window.__pr142={brands:BRANDS,applyBrand:applyBrand,brandNow:brandNow};
 })();
 
 /* ==== _app3.js ==== */
