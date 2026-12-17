@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أجزخانة ودواپيديا — أدوات الصيدلي</title>
+<meta name="description" content="أجزخانة: برنامج إدارة الصيدلية (بيع، مخزون، حسابات). دواپيديا: مرجع الأدوية (المادة الفعالة والسعر).">
+<meta name="theme-color" content="#1e40af">
+<style>
+:root{--blue:#1e40af;--deep:#17307f;--line:#e3e9f6;--t:#0f172a;--muted:#64748b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Cairo","Segoe UI",system-ui,-apple-system,sans-serif;background:#f4f7fd;color:var(--t);line-height:1.7}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.mark{width:52px;height:52px;border-radius:16px;background:var(--blue);display:grid;place-items:center;flex:0 0 auto}
+.mark svg{width:30px;height:30px}
+h1{font-size:22px;margin:0;color:var(--deep);font-weight:900}
+.sub{font-size:13.5px;color:var(--muted);font-weight:700;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 26px rgba(30,64,175,.07)}
+.badge{align-self:flex-start;display:inline-block;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:#eef2fb;color:var(--blue)}
+.card h2{font-size:18px;margin:0;color:var(--deep);font-weight:900}
+.card p{margin:0;font-size:13.5px;color:#334155;font-weight:600}
+ul{margin:0;padding-inline-start:18px;font-size:13px;color:#334155;font-weight:600}
+li{margin:2px 0}
+.cta{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;background:var(--blue);color:#fff;text-decoration:none;font-weight:900;font-size:14.5px}
+.cta.ghost{background:#eef2fb;color:var(--deep)}
+.cta small{font-weight:700;opacity:.85;font-size:11.5px}
+footer{margin-top:22px;font-size:12px;color:var(--muted);font-weight:700;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.6 11h14.8c0 4.4-3.3 6.9-7.4 6.9S4.6 15.4 4.6 11z" fill="rgba(255,255,255,.18)"/>
+        <path d="M12 17.9v2.5"/><path d="M8.9 20.4h6.2"/>
+        <path d="M15.1 19.6c-2.6 0-4.2.6-4.2 1.4s1.6 1.4 4.2 1.4"/>
+        <path d="M15.1 19.6c1.9 0 3-1.4 3-3.4 0-2.6-1.9-4.6-4.8-4.6-2.4 0-4.1 1.3-4.5 3.2"/>
+      </svg>
+    </div>
+    <div>
+      <h1>أجزخانة ودواپيديا</h1>
+      <p class="sub">أدوات الصيدلي في مكان واحد — برنامج إدارة الصيدلية ومرجع الأدوية.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <span class="badge">البرنامج</span>
+      <h2>أجزخانة — إدارة الصيدلية</h2>
+      <p>برنامج كامل يشتغل على المتصفح ومن غير إنترنت: بيع، مخزون بدفعات وصلاحية، مشتريات، حسابات وتقارير.</p>
+      <ul>
+        <li>فاتورة بيع سريعة بالباركود</li>
+        <li>مخزون بالدفعات وتواريخ الصلاحية</li>
+        <li>تقارير مبيعات وأرباح</li>
+        <li>طباعة فواتير وملصقات باركود</li>
+      </ul>
+      <a class="cta" href="./index.html">افتح أجزخانة <small>البرنامج</small></a>
+    </div>
+
+    <div class="card">
+      <span class="badge">المرجع</span>
+      <h2>دواپيديا — مرجع الأدوية</h2>
+      <p>ابحث باسم الدواء بالعربي أو الإنجليزي، واعرف المادة الفعالة والسعر المسجل، وافتح صفحة الدواء بتفاصيلها.</p>
+      <ul>
+        <li>أكثر من ٢٥ ألف اسم دواء في الفهرس</li>
+        <li>المادة الفعالة والسعر لآلاف الأسماء</li>
+        <li>صفحات دواء بالاستخدام والتحذيرات</li>
+        <li>شغال من الموبايل</li>
+      </ul>
+      <a class="cta ghost" href="https://omar-honey-eg.github.io/onshelf-app/" target="_blank" rel="noopener">افتح دواپيديا <small>الموقع</small></a>
+    </div>
+  </div>
+
+  <footer>الاتنين شغالين على المتصفح — مفيش تسجيل ومفيش بيانات بتطلع من جهازك.</footer>
+</div>
+</body>
+</html>
