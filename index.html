@@ -7604,7 +7604,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797550477";
+var __BUILD__="b1797550734";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -19114,6 +19114,12 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     return r;
   };
   addNav();
+  /* الكارت يفضل ظاهر مهما حصل رندر تاني */
+  try{
+    var v0=document.getElementById('view');
+    if(v0&&window.MutationObserver){new MutationObserver(function(){addNav();addHomeCard();}).observe(v0,{childList:true});}
+  }catch(e){}
+  setTimeout(addHomeCard,700);setTimeout(addHomeCard,1800);
 
   var css=document.createElement('style');
   css.textContent=
