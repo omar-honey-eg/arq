@@ -7604,7 +7604,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797550110";
+var __BUILD__="b1797550477";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -19076,9 +19076,21 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
     try{
       var tabs=document.getElementById('tabs');
       if(!tabs||tabs.querySelector('[data-act="duw-open"]'))return;
-      var b=document.createElement('button');
+      var ref=tabs.querySelector('button[data-tab]')||tabs.querySelector('button');
+      var b=ref?ref.cloneNode(true):document.createElement('button');
+      b.removeAttribute('data-tab');
+      b.removeAttribute('aria-selected');
+      b.className=(ref?ref.className:'')+' duwNav';
       b.setAttribute('data-act','duw-open');
-      b.innerHTML='<span>💊</span> دواپيديا';
+      /* نفس بنية الزر الأصلي: أيقونة + نص */
+      var svg=b.querySelector('svg');
+      var label=b.querySelector('span')||b;
+      if(svg){svg.outerHTML='<span class="duwIc">💊</span>';}
+      var sp=b.querySelector('span.duwIc')||b;
+      if(b.children.length){
+        var last=b.children[b.children.length-1];
+        last.textContent='دواپيديا';
+      } else b.textContent='دواپيديا';
       tabs.appendChild(b);
     }catch(e){}
   }
@@ -19124,7 +19136,7 @@ window.__desk92={table:function(){return !!document.querySelector('.tbl92');}};
   '.duwLink{font-size:11.5px;font-weight:800;color:#1e40af;text-decoration:none;border-bottom:1px dashed #9db4e8}'+
   '.duwAdd{flex:0 0 auto;padding:8px 12px;font-size:12.5px}'+
   '.duwHint{font-size:12.5px;color:#64748b;font-weight:700;padding:10px 2px}'+
-  '#tabs [data-act="duw-open"]{display:flex;align-items:center;gap:6px}';
+  '#tabs [data-act="duw-open"]{display:flex;align-items:center;gap:6px}'+'.duwIc{font-size:16px;line-height:1}'+'.duwNav{white-space:nowrap}';
   document.head.appendChild(css);
 
   window.__duw144={priced:Object.keys(DATA).length,brands:BRANDS.length,priceOf:priceOf,ingOf:ingOf,open:openDuw};
