@@ -85,7 +85,7 @@ async function total(site, start){
   let err;
   for(let i=0;i<3;i++){
     try{ return await once(site, start); }
-    catch(e){ err = e; await new Promise(r=>setTimeout(r, 400 + i*600)); }
+    catch(e){ err = e; await new Promise(r=>setTimeout(r, 1200 + i*900)); }
   }
   throw err;
 }
@@ -123,9 +123,10 @@ async function loadSite(site, card){
     return;
   }
   try{
-    const today = await total(site, dayStart(0));
-    const w = await total(site, dayStart(6));
-    const m = await total(site, dayStart(29));
+    const gap = ms => new Promise(r=>setTimeout(r, ms));
+    const today = await total(site, dayStart(0)); await gap(500);
+    const w = await total(site, dayStart(6)); await gap(500);
+    const m = await total(site, dayStart(29)); await gap(500);
     const all = await total(site, null);
     nums[0].textContent = fmt(today.total ?? 0);
     nums[1].textContent = fmt(w.total ?? 0);
