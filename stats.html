@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشاهدات مواقع عمر</title>
+<style>
+  :root{
+    --bg:#0e1512; --card:#16211c; --card2:#1c2a24; --line:#24352d;
+    --ink:#eaf3ee; --muted:#9db3a8; --accent:#3ddc97; --accent2:#7ee0b5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans Arabic","Segoe UI",system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
+    padding:18px 14px 40px;}
+  header{max-width:1080px;margin:0 auto 18px}
+  h1{font-size:22px;margin:0 0 6px;font-weight:700}
+  .sub{color:var(--muted);font-size:13px;line-height:1.7}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  button{background:var(--card2);color:var(--ink);border:1px solid var(--line);
+    padding:9px 16px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+  button:active{transform:scale(.98)}
+  #updated{color:var(--muted);font-size:12px}
+  .grid{max-width:1080px;margin:0 auto;display:grid;gap:12px;
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .card h2{font-size:16px;margin:0 0 2px;font-weight:700}
+  .card .url{color:var(--muted);font-size:11.5px;direction:ltr;text-align:left;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+  .num{background:var(--card2);border-radius:11px;padding:9px 6px;text-align:center}
+  .num b{display:block;font-size:19px;font-weight:700;letter-spacing:-.4px}
+  .num span{display:block;font-size:10.5px;color:var(--muted);margin-top:3px}
+  .total b{color:var(--accent)}
+  .state{margin-top:10px;font-size:11.5px;color:var(--muted);min-height:16px}
+  .last{margin-top:10px;font-size:12px;color:var(--accent2);border-top:1px solid var(--line);padding-top:9px}
+  .last i{color:var(--muted);font-style:normal}
+  .off{opacity:.55}
+  footer{max-width:1080px;margin:22px auto 0;color:var(--muted);font-size:11.5px;line-height:1.8}
+  .err{color:#ffb4a8}
+</style>
+</head>
+<body>
+<header>
+  <h1>مشاهدات المواقع</h1>
+  <div class="sub">زوار كل موقع — النهارده، آخر ٧ أيام، آخر ٣٠ يوم، والإجمالي. الأرقام من GoatCounter (بدون كوكيز).</div>
+  <div class="row">
+    <button id="reload">تحديث</button>
+    <span id="updated">—</span>
+  </div>
+</header>
+<main class="grid" id="grid"></main>
+<footer>
+  الزيارة بتتحسب لما الصفحة تفتح في متصفح حقيقي. الأرقام بتتحدث كل دقيقة تقريبًا على سيرفر GoatCounter.
+</footer>
+<script>
+const SITES = [
+  {key:"everyjob", name:"إيفري جوب",  url:"https://everyjob.pages.dev",            token:""},
+  {key:"staycompare", name:"ستاي كومبير", url:"https://staycompare.pages.dev",     token:"jxm5ia6xsqbh1lo8jgrkai0ktiu36293jkpr9x5leof6dzsvw"},
+  {key:"waraqa", name:"ورقة (السيرة)", url:"https://waraqa-cv.pages.dev",          token:""},
+  {key:"arq", name:"أجزخانة",          url:"https://omar-honey-eg.github.io/arq/", token:""},
+  {key:"omar-pharma-quiz", name:"دواپيديا", url:"https://omar-honey-eg.github.io/onshelf-app/", token:"1c5ezd4r2u1iw44rote7jctgvhb3g3gkexvbq8qci9vf45g2q"}
+];
+
+function ymd(d){ return d.toISOString().slice(0,10); }
+function dayStart(daysAgo){
+  // local midnight in Cairo, expressed as UTC ISO
+  const now = new Date();
+  const local = new Date(now.getTime() + 2*3600*1000);
+  const startLocal = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - daysAgo, 0,0,0));
+  return new Date(startLocal.getTime() - 2*3600*1000).toISOString().replace(".000Z","Z");
+}
+function fmt(n){ return (n==null||isNaN(n)) ? "—" : n.toLocaleString("en-US"); }
+
+async function total(site, start){
+  const base = `https://${site.key}.goatcounter.com/api/v0/stats/total`;
+  const qs = start ? `?start=${encodeURIComponent(start)}` : "";
+  const r = await fetch(base + qs, {headers:{Authorization:"Bearer " + site.token}, cache:"no-store"});
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  return await r.json();
+}
+
+function lastHit(stats){
+  if(!stats) return null;
+  for(let i=stats.length-1;i>=0;i--){
+    const d = stats[i], h = d.hourly || [];
+    for(let k=h.length-1;k>=0;k--){
+      if(h[k]) return d.day + "T" + String(k).padStart(2,"0") + ":00:00";
+    }
+  }
+  return null;
+}
+
+function ago(iso){
+  if(!iso) return "مفيش زيارات لسه";
+  const d = new Date(iso + "+02:00");
+  const mins = Math.round((Date.now() - d.getTime())/60000);
+  if(mins < 1) return "دلوقتي";
+  if(mins < 60) return "من " + mins + " دقيقة";
+  const hrs = Math.round(mins/60);
+  if(hrs < 24) return "من " + hrs + " ساعة";
+  const days = Math.round(hrs/24);
+  if(days < 30) return "من " + days + " يوم";
+  return d.toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"});
+}
+
+async function loadSite(site, card){
+  const nums = card.querySelectorAll(".num b");
+  if(!site.token){
+    nums.forEach(n=>n.textContent="—");
+    card.querySelector(".state").textContent = "التتبع لسه مش متظبط على الموقع ده";
+    card.classList.add("off");
+    return;
+  }
+  try{
+    const today = await total(site, dayStart(0));
+    const w = await total(site, dayStart(6));
+    const m = await total(site, dayStart(29));
+    const all = await total(site, null);
+    nums[0].textContent = fmt(today.total ?? 0);
+    nums[1].textContent = fmt(w.total ?? 0);
+    nums[2].textContent = fmt(m.total ?? 0);
+    nums[3].textContent = fmt(all.total ?? 0);
+    card.querySelector(".last").innerHTML = "<i>آخر زيارة:</i> " + ago(lastHit(all.stats));
+    card.querySelector(".state").textContent = "";
+  }catch(e){
+    nums.forEach(n=>n.textContent="—");
+    const s = card.querySelector(".state");
+    s.className = "state err";
+    s.textContent = "تعذر قراءة الأرقام (" + e.message + ")";
+  }
+}
+
+function build(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  SITES.forEach(s=>{
+    const card = document.createElement("section");
+    card.className = "card";
+    card.innerHTML = `
+      <h2>${s.name}</h2>
+      <div class="url">${s.url.replace(/^https?:\/\//,"")}</div>
+      <div class="nums">
+        <div class="num"><b>—</b><span>النهارده</span></div>
+        <div class="num"><b>—</b><span>٧ أيام</span></div>
+        <div class="num"><b>—</b><span>٣٠ يوم</span></div>
+        <div class="num total"><b>—</b><span>الإجمالي</span></div>
+      </div>
+      <div class="last"><i>آخر زيارة:</i> —</div>
+      <div class="state"></div>`;
+    grid.appendChild(card);
+    loadSite(s, card);
+  });
+  document.getElementById("updated").textContent =
+    "آخر تحديث: " + new Date().toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"});
+}
+
+document.getElementById("reload").addEventListener("click", build);
+build();
+</script>
+</body>
+</html>
