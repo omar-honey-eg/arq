@@ -74,12 +74,20 @@ function dayStart(daysAgo){
 }
 function fmt(n){ return (n==null||isNaN(n)) ? "—" : n.toLocaleString("en-US"); }
 
-async function total(site, start){
+async function once(site, start){
   const base = `https://${site.key}.goatcounter.com/api/v0/stats/total`;
   const qs = start ? `?start=${encodeURIComponent(start)}` : "";
   const r = await fetch(base + qs, {headers:{Authorization:"Bearer " + site.token}, cache:"no-store"});
   if(!r.ok) throw new Error("HTTP " + r.status);
   return await r.json();
+}
+async function total(site, start){
+  let err;
+  for(let i=0;i<3;i++){
+    try{ return await once(site, start); }
+    catch(e){ err = e; await new Promise(r=>setTimeout(r, 400 + i*600)); }
+  }
+  throw err;
 }
 
 function lastHit(stats){
@@ -151,8 +159,8 @@ function build(){
       <div class="last"><i>آخر زيارة:</i> —</div>
       <div class="state"></div>`;
     grid.appendChild(card);
-    loadSite(s, card);
   });
+(async()=>{ for(const s of SITES){ await loadSite(s, grid.querySelectorAll('.card')[SITES.indexOf(s)]); } })();
   document.getElementById("updated").textContent =
     "آخر تحديث: " + new Date().toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"});
 }
