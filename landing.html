@@ -32,6 +32,55 @@ footer{margin-top:22px;font-size:12px;color:var(--muted);font-weight:700;text-al
 <script data-goatcounter="https://arq.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
+<style>
+#n3{display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0f1f4d;color:#fff;font:800 12px/1.2 "Cairo",system-ui,sans-serif;direction:rtl;overflow-x:auto;white-space:nowrap;z-index:2147483000;position:relative}
+#n3::-webkit-scrollbar{display:none}
+#n3 a{color:#c3d2f7;text-decoration:none;padding:4px 10px;border-radius:999px;flex:0 0 auto}
+#n3 a.on{background:#2b4bb5;color:#fff}
+#n3 a.ins{margin-inline-start:auto;background:#15803d;color:#fff;font-weight:900}
+#n3 .sep{opacity:.35;flex:0 0 auto}
+#n3box{position:fixed;inset:0;background:rgba(8,15,35,.55);display:none;align-items:center;justify-content:center;z-index:2147483001;padding:18px;direction:rtl}
+#n3box.on{display:flex}
+#n3card{background:#fff;color:#0f172a;border-radius:18px;max-width:420px;width:100%;padding:18px;font:600 13.5px/1.8 "Cairo",system-ui,sans-serif;box-shadow:0 18px 50px rgba(8,15,35,.35)}
+#n3card h3{margin:0 0 6px;font-size:16px;color:#17307f;font-weight:900}
+#n3card ol{margin:6px 0 10px;padding-inline-start:18px}
+#n3card button{width:100%;padding:11px;border:0;border-radius:12px;background:#1e40af;color:#fff;font:inherit;font-weight:900}
+</style>
+<nav id="n3" aria-label="التطبيقات">
+  <a href="https://dawabkam.pages.dev/" data-k="dawa">دوا بكام</a>
+  <span class="sep">·</span>
+  <a href="https://omar-honey-eg.github.io/onshelf-app/" data-k="duw">دواپيديا</a>
+  <span class="sep">·</span>
+  <a href="https://omar-honey-eg.github.io/arq/" data-k="arq">أجزخانة</a>
+  <a class="ins" href="#" id="n3ins">⤓ نزّل البرنامج</a>
+</nav>
+<div id="n3box"><div id="n3card">
+  <h3>تثبيت أجزخانة على جهازك</h3>
+  <div>البرنامج بيشتغل من المتصفح وبيتثبت زي أي تطبيق — من غير متجر.</div>
+  <ol>
+    <li><b>أندرويد (كروم):</b> افتح أجزخانة ← قائمة ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
+    <li><b>آيفون (سفاري):</b> زرار المشاركة ⤴ ← «إضافة إلى الشاشة الرئيسية».</li>
+    <li><b>كمبيوتر (كروم/إيدج):</b> أيقونة التثبيت ⊕ في شريط العنوان ← «تثبيت».</li>
+  </ol>
+  <div style="font-size:12px;color:#475569">بعد التثبيت هيفتح من الأيقونة وبيشتغل أوفلاين.</div>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <button id="n3go">افتح أجزخانة</button>
+    <button id="n3close" style="background:#eef2fb;color:#17307f">إغلاق</button>
+  </div>
+</div></div>
+<script>(function(){
+  var host=location.hostname,path=location.pathname,k='';
+  if(host.indexOf('dawabkam')>-1)k='dawa';
+  else if(path.indexOf('/arq/')===0)k='arq';
+  else if(path.indexOf('/onshelf')===0)k='duw';
+  var cur=document.querySelector('#n3 a[data-k="'+k+'"]');if(cur)cur.className='on';
+  var box=document.getElementById('n3box');
+  document.getElementById('n3ins').addEventListener('click',function(e){e.preventDefault();box.classList.add('on');});
+  document.getElementById('n3close').addEventListener('click',function(){box.classList.remove('on');});
+  document.getElementById('n3go').addEventListener('click',function(){location.href='https://omar-honey-eg.github.io/arq/';});
+  box.addEventListener('click',function(e){if(e.target===box)box.classList.remove('on');});
+})();</script>
+
 <div class="wrap">
   <header>
     <div class="mark">
