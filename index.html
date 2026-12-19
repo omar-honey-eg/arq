@@ -7605,7 +7605,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797691860";
+var __BUILD__="b1797724000";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -19400,6 +19400,257 @@ function seed(){
   }catch(e){}
 })();
 
+/* ==== _app147.js ==== */
+/* ================= build 147: ماسح iOS — تشخيص ظاهر + فك ZXing من الكانفس (قص المربع بدقة كاملة + الفريم كامل مصغّر) ================= */
+(function(){
+  window.__m147=1;
+  var V={stop:true,timer:null,keeper:null,tries:0,hits:0,err:'',eng:'-',perm:'?',cam:'-',vid:'-',lastHit:'',lastCode:'',lastT:0,switched:0,bdBusy:false,lib:'-',ms:0};
+  function g(id){try{return document.getElementById(id);}catch(e){return null;}}
+  function msg(m){try{var e=g('scanMsg');if(e)e.textContent=m;}catch(x){}}
+
+  /* ---------- شريط التشخيص: بيتكتب على الشاشة عشان عمر يصوّره ---------- */
+  function diagBox(){
+    var w=g('scanwrap'); if(!w)return null;
+    var d=g('diag147');
+    if(!d){
+      var old=g('diag109'); if(old)old.style.display='none';
+      d=document.createElement('div');
+      d.id='diag147';
+      d.style.cssText='position:fixed;inset-inline:0;bottom:0;padding:5px 8px calc(5px + env(safe-area-inset-bottom));font:10px/1.4 ui-monospace,Menlo,Consolas,monospace;direction:rtl;text-align:right;color:#8ff0c0;background:rgba(0,0,0,.66);z-index:96;white-space:pre-wrap;pointer-events:none';
+      w.appendChild(d);
+    }
+    return d;
+  }
+  function diag(){
+    var d=diagBox(); if(!d)return;
+    var md=(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)?'ok':'none';
+    var ua=(navigator.userAgent||'').replace(/^.*(iPhone|iPad|iPod|Android|Macintosh)/,'$1').slice(0,16);
+    var lastTxt=(V.err?String(V.err).slice(0,46):(V.tries?('مفيش قراءة ('+V.tries+')'):'—'));
+    d.textContent=
+      'b147 · '+ua+' · '+(self.isSecureContext?'https':'INSECURE')+' · md:'+md+' · sa:'+(navigator.standalone?'yes':'no')+
+      '\nمكتبة ZXing: '+V.lib+' · محرك: '+V.eng+' · إذن: '+V.perm+
+      '\nكاميرا: '+V.cam+' · فيديو: '+V.vid+
+      '\nمحاولات: '+V.tries+' · قراءات: '+V.hits+' · '+(V.ms?('آخر فك '+V.ms+'ms'):'')+
+      '\nآخر محاولة: '+lastTxt+' · آخر قراءة: '+(V.lastHit||'—');
+  }
+
+  /* ---------- المحركات ---------- */
+  function bdSupported(){
+    try{return !!(window.BarcodeDetector&&typeof window.BarcodeDetector==='function');}catch(e){return false;}
+  }
+  var ZR=null;
+  function zxReader(){
+    try{
+      if(ZR)return ZR;
+      if(!(window.ZXing&&ZXing.MultiFormatReader&&ZXing.BinaryBitmap&&ZXing.HybridBinarizer&&ZXing.HTMLCanvasElementLuminanceSource)){V.lib='مش موجودة';return null;}
+      V.lib='موجودة';
+      var h=new Map();
+      h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.CODE_93,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.CODABAR,ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.DATA_MATRIX,ZXing.BarcodeFormat.PDF_417]);
+      h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+      ZR=new ZXing.MultiFormatReader();
+      ZR.setHints(h);
+      return ZR;
+    }catch(e){V.lib='خطأ';V.err='zx-init:'+(e&&e.message||e);return null;}
+  }
+  function zxFromCanvas(cv){
+    var r=zxReader(); if(!r)return '';
+    var lum=new ZXing.HTMLCanvasElementLuminanceSource(cv);
+    var bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
+    var res=r.decode(bmp);
+    return (res&&res.getText)?String(res.getText()):'';
+  }
+
+  /* ---------- النتيجة ---------- */
+  function hit(code){
+    code=String(code||'').trim(); if(!code)return;
+    var now=Date.now();
+    if(code===V.lastCode&&now-V.lastT<1500)return;
+    V.lastCode=code; V.lastT=now; V.hits++; V.lastHit=code; diag();
+    try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}
+    try{onScanned(code);}catch(e){}
+  }
+
+  /* ---------- تشغيل الفيديو على سفاري ---------- */
+  function playKeeper(){
+    if(V.keeper)return;
+    V.keeper=setInterval(function(){
+      if(V.stop)return;
+      var v=g('scanVideo'); if(!v||!v.srcObject)return;
+      if(v.paused){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+      diag();
+    },900);
+  }
+
+  /* ---------- قص المربع الأوسط بدقة الفيديو الأصلية ---------- */
+  function cropRect(v){
+    try{
+      var st=document.querySelector('#scanwrap .scanstage'), fr=document.querySelector('#scanwrap .scanframe');
+      if(!st||!fr)return null;
+      var sr=st.getBoundingClientRect(), rr=fr.getBoundingClientRect();
+      if(!sr.width||!sr.height)return null;
+      var vw=v.videoWidth, vh=v.videoHeight;
+      var scale=Math.max(sr.width/vw,sr.height/vh);
+      var ox=(sr.width-vw*scale)/2, oy=(sr.height-vh*scale)/2;
+      var x=(rr.left-sr.left-ox)/scale, y=(rr.top-sr.top-oy)/scale;
+      var w=rr.width/scale, h=rr.height/scale;
+      x=Math.max(0,Math.min(vw-20,x)); y=Math.max(0,Math.min(vh-20,y));
+      w=Math.min(vw-x,Math.max(80,w)); h=Math.min(vh-y,Math.max(40,h));
+      return {x:x|0,y:y|0,w:w|0,h:h|0};
+    }catch(e){return null;}
+  }
+
+  /* ---------- الكاميرا ---------- */
+  startCamera = async function(){
+    V.stop=false; V.err=''; V.tries=0; V.cam='-'; V.vid='-';
+    try{
+      if(navigator.permissions&&navigator.permissions.query){
+        var p=await navigator.permissions.query({name:'camera'});
+        V.perm=p.state;
+        try{p.onchange=function(){V.perm=p.state;diag();};}catch(e){}
+      }
+    }catch(e){V.perm='?';}
+    diag();
+    var v=g('scanVideo');
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      V.cam='no-api'; diag();
+      msg('المتصفح ده مش بيفتح الكاميرا من الصفحة. اكتب الباركود بإيدك تحت.');
+      retryBtn(); return;
+    }
+    if(!self.isSecureContext){
+      V.cam='insecure'; diag();
+      msg('الكاميرا بتشتغل بس على لينك https. افتح https://omar-honey-eg.github.io/arq/ أو اكتب الباركود بإيدك تحت.');
+      retryBtn(); return;
+    }
+    try{
+      var stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+      try{scan.stream=stream;}catch(e){}
+      var tr=stream.getVideoTracks()[0];
+      var st=(tr&&tr.getSettings)?tr.getSettings():{};
+      V.cam=(st.width||'?')+'x'+(st.height||'?');
+      if(v){
+        v.setAttribute('playsinline','');
+        v.setAttribute('webkit-playsinline','');
+        v.muted=true; v.autoplay=true;
+        try{v.srcObject=stream;}catch(e){}
+        try{var pr=v.play(); if(pr&&pr.catch)pr.catch(function(){});}catch(e){}
+      }
+      if(V.perm==='?')V.perm='granted';
+      msg('وجّه الكاميرا ناحية الباركود…');
+      diag();
+      playKeeper();
+      startDecoding();
+    }catch(e){
+      var n=(e&&e.name)||'';
+      V.cam='err:'+n; V.err=n+':'+((e&&e.message)||''); diag();
+      if(n==='NotAllowedError'||n==='SecurityError')msg('إذن الكاميرا مرفوض. في سفاري: دوس «aA» جنب اللينك ← إعدادات الموقع ← الكاميرا ← اسمح، وبعدين «جرّب تاني». أو اكتب الباركود بإيدك تحت.');
+      else if(n==='NotFoundError'||n==='OverconstrainedError')msg('مفيش كاميرا متاحة على الجهاز ده. اكتب الباركود بإيدك تحت.');
+      else if(n==='NotReadableError'||n==='TrackStartError')msg('الكاميرا مشغولة بتطبيق تاني. اقفله واضغط «جرّب تاني»، أو اكتب الباركود بإيدك تحت.');
+      else msg('مقدرناش نفتح الكاميرا'+(n?' ('+n+')':'')+'. اكتب الباركود بإيدك تحت.');
+      retryBtn();
+    }
+  };
+
+  function retryBtn(){
+    var foot=document.querySelector('#scanwrap .scanfoot'); if(!foot)return;
+    if(g('scanRetry147'))return;
+    if(!g('css147')){
+      var st=document.createElement('style'); st.id='css147';
+      st.textContent='#scanRetry147{display:block;margin:10px auto 0;height:44px;padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;font:800 14px Cairo,system-ui,sans-serif}';
+      document.head.appendChild(st);
+    }
+    var b=document.createElement('button');
+    b.id='scanRetry147'; b.type='button'; b.textContent='جرّب تاني';
+    b.addEventListener('click',function(){try{b.remove();}catch(e){}V.err='';msg('بنفتح الكاميرا…');startCamera();});
+    foot.appendChild(b);
+  }
+
+  /* ---------- حلقة القراءة ---------- */
+  startDecoding=async function(){
+    stopLoop(); V.stop=false; V.tries=0;
+    var cv=g('scanCv147');
+    if(!cv){cv=document.createElement('canvas');cv.id='scanCv147';cv.style.display='none';document.body.appendChild(cv);}
+    var ctx=cv.getContext('2d',{willReadFrequently:true});
+    var det=null;
+    if(bdSupported()){
+      try{det=new window.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code','data_matrix','pdf417']});}
+      catch(e){try{det=new window.BarcodeDetector();}catch(e2){det=null;}}
+    }
+    if(!det&&!zxReader()){
+      V.eng='none'; diag();
+      msg('قارئ الباركود مش متاح على الجهاز ده. اكتب الباركود بإيدك تحت.');
+      return;
+    }
+    V.eng=det?'builtin':'zxing-core'; diag();
+    var tick=0;
+    V.timer=setInterval(function(){
+      if(V.stop)return;
+      var v=g('scanVideo'); if(!v)return;
+      if(v.readyState<2){V.vid='rs'+v.readyState+' paused:'+(v.paused?'y':'n');diag();return;}
+      if(v.paused){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+      var vw=v.videoWidth|0, vh=v.videoHeight|0;
+      V.vid='rs'+v.readyState+' '+vw+'x'+vh+' paused:'+(v.paused?'y':'n');
+      if(!vw||!vh){diag();return;}
+      tick++;
+      var sx=0,sy=0,sw=vw,sh=vh;
+      var cr=(tick%3)?cropRect(v):null;
+      if(cr){sx=cr.x;sy=cr.y;sw=cr.w;sh=cr.h;}
+      else{
+        var maxW=800, s=vw>maxW?maxW/vw:1;
+        sw=vw;sh=vh;
+        cv.width=Math.max(1,Math.round(vw*s)); cv.height=Math.max(1,Math.round(vh*s));
+      }
+      if(cr){cv.width=sw; cv.height=sh;}
+      try{ctx.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);}catch(e){V.err='draw:'+(e&&e.message||e);diag();return;}
+      V.tries++;
+      if(det){
+        if(!V.bdBusy){
+          V.bdBusy=true;
+          det.detect(cv).then(function(r){
+            V.bdBusy=false;
+            if(r&&r.length&&r[0].rawValue){hit(r[0].rawValue);}
+          }).catch(function(e){
+            V.bdBusy=false; V.bdFails=(V.bdFails||0)+1;
+            V.err='bd:'+((e&&e.name)||e);
+            if(V.bdFails>5&&!V.switched){V.switched=1;det=null;V.eng='zxing-core';diag();}
+          });
+        }
+      }else{
+        var t0=Date.now(), code='';
+        try{code=zxFromCanvas(cv);}catch(e){if(e&&e.name&&e.name!=='NotFoundException'){V.err=(e.name)+':'+String(e.message||'').slice(0,40);}}
+        V.ms=Date.now()-t0;
+        if(code)hit(code);
+      }
+      if(tick%2===0)diag();
+    },300);
+  };
+
+  function stopLoop(){
+    V.stop=true;
+    if(V.timer){clearInterval(V.timer);V.timer=null;}
+    if(V.keeper){clearInterval(V.keeper);V.keeper=null;}
+  }
+
+  /* ---------- الإيقاف ---------- */
+  var _stop147=stopScanner;
+  stopScanner=function(){
+    stopLoop();
+    try{var d=g('diag147'); if(d)d.remove();}catch(e){}
+    try{var r=g('scanRetry147'); if(r)r.remove();}catch(e){}
+    try{return _stop147.apply(this,arguments);}catch(e){}
+  };
+
+  /* ---------- أي لمسة على الكاميرا بتشغّل الفيديو لو واقف ---------- */
+  document.addEventListener('click',function(e){
+    try{
+      var st=e.target.closest&&e.target.closest('.scanstage');
+      if(!st)return;
+      var v=g('scanVideo');
+      if(v&&v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}
+    }catch(x){}
+  },true);
+
+  window.__scan147={V:V,startCamera:startCamera,startDecoding:function(){return startDecoding();}};
+})();
 })();
 
 </script>
