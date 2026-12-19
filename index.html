@@ -19264,6 +19264,142 @@ function seed(){
   return d;
 }
 
+/* ==== _app146.js ==== */
+/* ================= build 146: ماسح الباركود على آيفون (ZXing على الكادر) + إدخال يدوي ظاهر ================= */
+(function(){
+  window.__m146=1;
+  var S={stop:true,timer:null,timer2:null,controls:null,busy:false};
+  var last={code:'',t:0};
+  function msg(m){try{var e=document.getElementById('scanMsg');if(e)e.textContent=m;}catch(x){}}
+  function hit(code){
+    code=String(code||'').trim(); if(!code)return;
+    var now=Date.now();
+    if(code===last.code&&now-last.t<1200)return;
+    last.code=code; last.t=now;
+    try{if(navigator.vibrate)navigator.vibrate(55);}catch(e){}
+    onScanned(code);
+  }
+  function isApple(){
+    var ua=navigator.userAgent||'';
+    if(/iP(hone|ad|od)/.test(ua))return true;
+    if(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)return true;
+    if(/Safari/.test(ua)&&!/Chrome|CriOS|FxiOS|Edg|OPR|Android/.test(ua))return true;
+    return false;
+  }
+  function mkDetector(){
+    try{
+      if(!window.BarcodeDetector||typeof window.BarcodeDetector!=='function')return null;
+      var want=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code','data_matrix','pdf417'];
+      return new window.BarcodeDetector({formats:want});
+    }catch(e){
+      try{return new window.BarcodeDetector();}catch(e2){return null;}
+    }
+  }
+  async function mkZX(){
+    try{
+      if(!window.ZXing&&typeof ensureZXing==='function'){try{await ensureZXing();}catch(e){}}
+      if(!(window.ZXing&&window.ZXing.BrowserMultiFormatReader))return null;
+      var h=new Map();
+      h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.CODE_93,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.CODABAR,ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.DATA_MATRIX,ZXing.BarcodeFormat.PDF_417]);
+      h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+      return new ZXing.BrowserMultiFormatReader(h);
+    }catch(e){return null;}
+  }
+  function stopAll(){
+    S.stop=true;
+    if(S.timer){clearInterval(S.timer);S.timer=null;}
+    if(S.timer2){clearInterval(S.timer2);S.timer2=null;}
+    if(S.controls){try{S.controls.stop();}catch(e){}S.controls=null;}
+  }
+  var _stop=stopScanner;
+  stopScanner=function(){stopAll();try{return _stop.apply(this,arguments);}catch(e){}};
+
+  startDecoding=async function(){
+    stopAll(); S.stop=false; S.busy=false;
+    var v=document.getElementById('scanVideo'); if(!v)return;
+    var cv=document.getElementById('scanCv146');
+    if(!cv){cv=document.createElement('canvas');cv.id='scanCv146';cv.style.display='none';document.body.appendChild(cv);}
+    var ctx=cv.getContext('2d',{willReadFrequently:true});
+    var img=document.getElementById('scanImg146');
+    if(!img){img=new Image();img.id='scanImg146';}
+    var apple=isApple(), det=null, zx=null;
+    if(apple){zx=await mkZX(); if(!zx)det=mkDetector();}
+    else{det=mkDetector(); if(!det)zx=await mkZX();}
+    if(!zx&&!det){msg('قارئ الباركود مش متاح على الجهاز ده. اكتب الباركود بإيدك تحت.');return;}
+    window.__scan146={path:(zx?'zxing':'builtin'),apple:apple,det:!!det};
+    var t0=Date.now();
+    function grab(){
+      if(v.readyState<2)return null;
+      var vw=v.videoWidth|0,vh=v.videoHeight|0; if(!vw||!vh)return null;
+      var maxW=apple?820:1000, s=vw>maxW?maxW/vw:1;
+      cv.width=Math.max(1,Math.round(vw*s)); cv.height=Math.max(1,Math.round(vh*s));
+      try{ctx.drawImage(v,0,0,cv.width,cv.height);}catch(e){return null;}
+      return cv;
+    }
+    function zxLoop(){
+      if(S.timer2)return;
+      S.timer2=setInterval(async function(){
+        if(S.stop||S.busy||typeof scan==='undefined'||!scan.active)return;
+        if(v.readyState<2)return;
+        S.busy=true;
+        try{
+          var c=grab(); if(!c)return;
+          var url=c.toDataURL('image/jpeg',0.82);
+          await new Promise(function(res){img.onload=res;img.onerror=res;img.src=url;});
+          if(S.stop)return;
+          var r=await zx.decodeFromImageElement(img);
+          var t=r&&r.getText?r.getText():'';
+          if(t)hit(t);
+        }catch(e){}finally{S.busy=false;}
+      },apple?300:260);
+    }
+    function detLoop(){
+      if(S.timer)return;
+      S.timer=setInterval(async function(){
+        if(S.stop||typeof scan==='undefined'||!scan.active)return;
+        if(v.readyState<2)return;
+        var c=grab(); if(!c)return;
+        try{var r=await det.detect(c);if(r&&r.length&&r[0].rawValue)hit(r[0].rawValue);}catch(e){}
+      },200);
+    }
+    if(zx)zxLoop();
+    if(det)detLoop();
+    msg('وجّه الكاميرا ناحية الباركود…');
+    setTimeout(async function(){
+      if(S.stop||typeof scan==='undefined'||!scan.active)return;
+      if(last.t>=t0)return;
+      if(zx&&!det){det=mkDetector();if(det){window.__scan146.fallback='builtin';detLoop();}}
+      else if(det&&!zx){zx=await mkZX();if(zx){window.__scan146.fallback='zxing';zxLoop();}}
+    },4000);
+  };
+
+  function buildManual(){
+    var foot=document.querySelector('#scanwrap .scanfoot');
+    if(!foot||document.getElementById('scanManual146'))return;
+    if(!document.getElementById('css146')){
+      var st=document.createElement('style');st.id='css146';
+      st.textContent='.man146{display:flex;gap:8px;margin-top:10px}'+
+        '.man146 input{flex:1;min-width:0;height:46px;border-radius:14px;border:1px solid #cfd9ee;background:#fff;padding:0 12px;font:600 15px Cairo,system-ui,sans-serif;color:#0f1f4d;direction:ltr;text-align:left}'+
+        '.man146 button{height:46px;padding:0 16px;border-radius:14px;border:0;background:#1e40af;color:#fff;font:800 14px Cairo,system-ui,sans-serif}'+
+        '#scanManual146 .lbl{font:700 12px Cairo,system-ui,sans-serif;color:#64748b;margin:0 0 6px}';
+      document.head.appendChild(st);
+    }
+    var wrap=document.createElement('div');
+    wrap.id='scanManual146';
+    wrap.innerHTML='<p class="lbl">أو اكتب الباركود بإيدك</p><div class="man146"><input id="scanManualIn146" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="باركود الصنف"><button id="scanManualGo146" type="button">استخدم</button></div>';
+    foot.appendChild(wrap);
+    var inp=wrap.querySelector('#scanManualIn146'),btn=wrap.querySelector('#scanManualGo146');
+    function go(){var x=(inp.value||'').trim();if(!x){try{inp.focus();}catch(e){}return;}inp.value='';hit(x);}
+    btn.addEventListener('click',go);
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go();}},true);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildManual);else buildManual();
+  try{
+    var mo=new MutationObserver(function(){if(document.querySelector('#scanwrap .scanfoot')&&!document.getElementById('scanManual146'))buildManual();});
+    mo.observe(document.documentElement,{childList:true,subtree:true});
+  }catch(e){}
+})();
+
 })();
 
 </script>
