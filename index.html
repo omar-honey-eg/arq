@@ -5366,8 +5366,7 @@ function poPrint(sup){
     '<style>body{font-family:system-ui,sans-serif;padding:16px}h1{font-size:18px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #ddd;padding:6px;text-align:start}th{background:#f3f6fc}</style></head><body>'+
     '<h1>أمر شراء — '+esc(sup)+'</h1><p style="font-size:12px;color:#555">'+fmtDate(todayISO())+'</p>'+
     '<table><thead><tr><th>الصنف</th><th>الاسم العلمي</th><th>عدد العلب</th><th>آخر سعر علبة</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<p style="margin-top:12px;font-weight:700">التقديري: '+money(round2(total))+' ج.م</p><footer class="legal-links" style="max-width:780px;margin:0 auto;padding:18px 16px 36px;font-size:13.5px;line-height:2;text-align:center;opacity:.92"><a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="license.html">الترخيص والمصادر</a> · <a href="https://t.me/instinct_telegram_bot" rel="noopener">تواصل معنا على تليجرام</a></footer>
-</body></html>';
+    '<p style="margin-top:12px;font-weight:700">التقديري: '+money(round2(total))+' ج.م</p><footer class="legal-links" style="max-width:780px;margin:0 auto;padding:18px 16px 36px;font-size:13.5px;line-height:2;text-align:center;opacity:.92"><a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="license.html">الترخيص والمصادر</a> · <a href="https://t.me/instinct_telegram_bot" rel="noopener">تواصل معنا على تليجرام</a></footer></body></html>';
   openPrintWindow(html);
 }
 function openPrintWindow(html){
@@ -7606,7 +7605,7 @@ cartLinesHtml=function(){
 
 /* ==== _app45.js ==== */
 /* ================= تحديث تلقائي للنسخة + تسمية فاتورة بيع (build 45) ================= */
-var __BUILD__="b1797730000";
+var __BUILD__="b1797810000";
 (function(){
   try{
     if(sessionStorage.getItem('aqr-reload')===__BUILD__)sessionStorage.removeItem('aqr-reload');
@@ -19904,6 +19903,157 @@ function seed(){
   },true);
 
   window.__scan148={V:V,startCamera:startCamera,startDecoding:function(){return startDecoding();}};
+
+/* ==== _app149.js ==== */
+/* ================= build 149: نسخة احتياطية تلقائية كل يوم على الجهاز (٧ نسخ) + استرجاع بضغطة ================= */
+(function(){
+  window.__m149=1;
+  var DBN='aqrAutoBk', ST='snaps', MAX=7, DAY=86400000;
+  function openDB(){
+    return new Promise(function(res,rej){
+      try{
+        var r=indexedDB.open(DBN,1);
+        r.onupgradeneeded=function(){try{r.result.createObjectStore(ST,{keyPath:'t'});}catch(e){}};
+        r.onsuccess=function(){res(r.result);};
+        r.onerror=function(){rej(r.error||new Error('idb'));};
+      }catch(e){rej(e);}
+    });
+  }
+  function tx(mode,fn){
+    return openDB().then(function(d){
+      return new Promise(function(res,rej){
+        var t=d.transaction(ST,mode), s=t.objectStore(ST), out=null;
+        try{out=fn(s);}catch(e){}
+        t.oncomplete=function(){try{d.close();}catch(e){}res(out&&out.result!==undefined?out.result:out);};
+        t.onerror=function(){try{d.close();}catch(e){}rej(t.error||new Error('tx'));};
+        t.onabort=function(){try{d.close();}catch(e){}rej(t.error||new Error('abort'));};
+      });
+    });
+  }
+  function allSnaps(){return tx('readonly',function(s){return s.getAll();}).catch(function(){return [];});}
+  function putSnap(rec){return tx('readwrite',function(s){s.put(rec);}).catch(function(){});}
+  function delSnap(t){return tx('readwrite',function(s){s.delete(t);}).catch(function(){});}
+
+  function snapText(){
+    try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();return JSON.stringify(db);}catch(e){return null;}
+  }
+  function fmt(t){
+    var d=new Date(t);
+    function p(n){return (n<10?'0':'')+n;}
+    return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function kb(n){return (n/1024).toFixed(0)+' ك.ب';}
+
+  var busy=false;
+  async function autoRun(force){
+    if(busy)return; busy=true;
+    try{
+      var list=await allSnaps();
+      list.sort(function(a,b){return b.t-a.t;});
+      var last=list.length?list[0].t:0;
+      if(!force && last && (Date.now()-last)<DAY){busy=false;return;}
+      var s=snapText(); if(!s){busy=false;return;}
+      await putSnap({t:Date.now(),size:s.length,items:((db.items||[]).length),sales:((db.sales||[]).length),data:s});
+      list=await allSnaps(); list.sort(function(a,b){return b.t-a.t;});
+      for(var i=MAX;i<list.length;i++)await delSnap(list[i].t);
+      try{window.__autoBkAt=Date.now();}catch(e){}
+    }catch(e){}
+    busy=false;
+  }
+
+  /* ---- الواجهة ---- */
+  var css='#bkAuto149{margin-top:8px}#bkAuto149 .row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e6ecf7}'+
+    '#bkAuto149 .row:first-child{border-top:0}#bkAuto149 .g{flex:1;min-width:0}#bkAuto149 .g b{display:block;font-size:13px}'+
+    '#bkAuto149 .g span{font-size:11px;color:#64748b}#bkAuto149 .mini{height:34px;padding:0 12px;border-radius:10px;border:0;background:#eef2ff;color:#1e40af;font:800 12px Cairo,system-ui,sans-serif}';
+  function injectCss(){
+    if(document.getElementById('css149'))return;
+    var st=document.createElement('style');st.id='css149';st.textContent=css;document.head.appendChild(st);
+  }
+  function cardHtml(list){
+    var h='<div class="card" id="bkAuto149"><h3 style="margin:0 0 6px;font-size:15px">نسخة تلقائية كل يوم</h3>';
+    if(!list.length){
+      h+='<p class="small muted" style="margin:0">لسه مفيش نسخة تلقائية — بتتعمل أول ما تفتح البرنامج كل يوم.</p>';
+    }else{
+      h+='<p class="small muted" style="margin:0 0 6px">آخر نسخة تلقائية: <b>'+esc(fmt(list[0].t))+'</b> · محفوظة على الجهاز ده · آخر '+MAX+' نسخ.</p>';
+      list.slice(0,MAX).forEach(function(s,i){
+        h+='<div class="row"><div class="g"><b>'+esc(fmt(s.t))+(i===0?' (الأحدث)':'')+'</b><span>'+s.items+' صنف · '+s.sales+' فاتورة · '+kb(s.size)+'</span></div>'+
+           '<button class="mini" data-act="bka-restore" data-t="'+s.t+'">استرجاع</button>'+
+           '<button class="mini" data-act="bka-dl" data-t="'+s.t+'">نزّل</button></div>';
+      });
+    }
+    h+='</div>';
+    return h;
+  }
+  async function refreshCard(){
+    var box=document.getElementById('bkAuto149'); if(!box)return;
+    var list=await allSnaps(); list.sort(function(a,b){return b.t-a.t;});
+    var tmp=document.createElement('div'); tmp.innerHTML=cardHtml(list);
+    if(tmp.firstChild)box.parentNode.replaceChild(tmp.firstChild,box);
+  }
+  function findSnap(t){
+    return allSnaps().then(function(l){for(var i=0;i<l.length;i++)if(String(l[i].t)===String(t))return l[i];return null;});
+  }
+
+  var _bkSheet=bkSheet;
+  bkSheet=function(){
+    _bkSheet.apply(this,arguments);
+    injectCss();
+    setTimeout(function(){
+      try{
+        var card=document.querySelector('#sheetCard .card');
+        if(!card||document.getElementById('bkAuto149'))return;
+        var wrap=document.createElement('div'); wrap.innerHTML=cardHtml([]);
+        card.parentNode.insertBefore(wrap.firstChild,card.nextSibling);
+        refreshCard();
+      }catch(e){}
+    },40);
+  };
+
+  document.addEventListener('click',function(e){
+    var el=e.target.closest&&e.target.closest('[data-act]'); if(!el)return;
+    var act=el.getAttribute('data-act');
+    if(act==='bka-restore'){
+      e.preventDefault();e.stopPropagation();
+      var t=el.getAttribute('data-t');
+      findSnap(t).then(function(s){
+        if(!s){toast('النسخة مش موجودة');return;}
+        var h='<div class="card"><p class="small">هيتم استرجاع نسخة <b>'+esc(fmt(s.t))+'</b> فيها <b>'+s.items+'</b> صنف و <b>'+s.sales+'</b> فاتورة.</p>'+
+          '<p class="small" style="color:#b91c1c;margin-top:8px">ده هيمسح البيانات الحالية ويحط مكانها اللي في النسخة.</p>'+
+          '<button class="btn primary wide" data-act="bka-do" data-t="'+s.t+'" style="margin-top:10px">استبدال البيانات</button>'+
+          '<button class="btn ghost wide" data-act="bka-cancel" style="margin-top:8px">إلغاء</button></div>';
+        openSheet('تأكيد الاسترجاع',h);
+      });
+      return;
+    }
+    if(act==='bka-do'){
+      e.preventDefault();e.stopPropagation();
+      var tt=el.getAttribute('data-t');
+      findSnap(tt).then(function(s){
+        if(!s){toast('النسخة مش موجودة');return;}
+        var d=null; try{d=JSON.parse(s.data);}catch(err){}
+        if(!d||!Array.isArray(d.items)){toast('النسخة مش صالحة');return;}
+        bkPending=d; bkImportConfirm();
+      });
+      return;
+    }
+    if(act==='bka-cancel'){e.preventDefault();e.stopPropagation();bkSheet();return;}
+    if(act==='bka-dl'){
+      e.preventDefault();e.stopPropagation();
+      findSnap(el.getAttribute('data-t')).then(function(s){
+        if(!s){toast('النسخة مش موجودة');return;}
+        downloadFile('aqrabadhin-auto-'+String(new Date(s.t).toISOString()).slice(0,10)+'.json',s.data);
+        toast('اتنزلت النسخة');
+      });
+      return;
+    }
+  },true);
+
+  /* ---- التشغيل ---- */
+  setTimeout(function(){autoRun(false);},4000);
+  setInterval(function(){autoRun(false);},30*60*1000);
+  window.__bkAuto149={run:function(){return autoRun(true);},list:allSnaps};
+})();
+
 })();
 })();
 
