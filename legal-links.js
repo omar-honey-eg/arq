@@ -8,7 +8,8 @@
     + '<a href="privacy.html" style="margin-inline-end:14px">سياسة الخصوصية</a>'
     + '<a href="terms.html" style="margin-inline-end:14px">شروط الاستخدام</a>'
     + '<a href="about.html" style="margin-inline-end:14px">من نحن</a>'
-    + '<a href="contact.html">اتصل بنا</a>';
+    + '<a href="contact.html">اتصل بنا</a>'
+    + '<div style="margin-top:8px"><a href="landing.html" style="font-weight:700">أدوات الصيدلي — أجزخانة ودواپيديا</a></div>';
 
   function inject() {
     if (document.getElementById(ID)) return;
