@@ -1,4 +1,4 @@
-/* روابط قانونية جوه شاشة الإعدادات.
+/* روابط قانونية جوه شاشة الإعدادات + سطر روابط ثابت في آخر الصفحة.
    ضيف السطر ده قبل </body> في index.html:
    <script src="legal-links.js"></script>
    بيشتغل على DOM مباشرة، مش محتاج أي دالة من البرنامج. */
@@ -8,8 +8,7 @@
     + '<a href="privacy.html" style="margin-inline-end:14px">سياسة الخصوصية</a>'
     + '<a href="terms.html" style="margin-inline-end:14px">شروط الاستخدام</a>'
     + '<a href="about.html" style="margin-inline-end:14px">من نحن</a>'
-    + '<a href="contact.html">اتصل بنا</a>'
-    + '<div style="margin-top:8px"><a href="landing.html" style="font-weight:700">أدوات الصيدلي — أجزخانة ودواپيديا</a></div>';
+    + '<a href="contact.html">اتصل بنا</a>';
 
   function inject() {
     if (document.getElementById(ID)) return;
@@ -28,10 +27,25 @@
     if (target.parentNode) target.parentNode.insertBefore(d, target.nextSibling);
   }
 
+  function footerNav() {
+    if (document.getElementById('siteFooterNav') || !document.body) return;
+    var d = document.createElement('nav');
+    d.id = 'siteFooterNav';
+    d.setAttribute('aria-label', 'روابط الموقع');
+    d.setAttribute('style', 'max-width:780px;margin:28px auto 34px;padding:0 16px;text-align:center;font-size:13.5px;line-height:2.2;opacity:.9');
+    d.innerHTML = '<a href="landing.html" style="margin-inline-end:14px;font-weight:700">أدوات الصيدلي — أجزخانة ودواپيديا</a>'
+      + '<a href="about.html" style="margin-inline-end:14px">من نحن</a>'
+      + '<a href="contact.html" style="margin-inline-end:14px">اتصل بنا</a>'
+      + '<a href="privacy.html">سياسة الخصوصية</a>';
+    document.body.appendChild(d);
+  }
+
+  function run() { inject(); footerNav(); }
+
   try {
-    new MutationObserver(inject).observe(document.documentElement, { childList: true, subtree: true });
+    new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
-  document.addEventListener('DOMContentLoaded', inject);
-  window.addEventListener('load', inject);
-  setTimeout(inject, 1200);
+  document.addEventListener('DOMContentLoaded', run);
+  window.addEventListener('load', run);
+  setTimeout(run, 1200);
 })();
